@@ -24,7 +24,7 @@ struct WordGameLogTests {
         GameRecord(id: UUID(), game: game, date: now.addingTimeInterval(Double(offset)), score: offset, perfect: perfect, wordIDs: ["w\(offset)"])
     }
 
-    @Test("#14 AC1 a finished game saves one game record and credits XP once, even when finish is requested twice")
+    @Test("word-games/14#AC1 (#14) a finished game saves one game record and credits XP once, even when finish is requested twice")
     func ac1FinishedGameSavesOneRecordAndCreditsXPOnce() throws {
         let (repo, root) = try repository()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -50,7 +50,7 @@ struct WordGameLogTests {
         #expect(ledger.awards.contains { $0.family == "AW-P-01" })
     }
 
-    @Test("#14 AC1 every finished game gets the same flat XP, with no perfect bonus")
+    @Test("word-games/14#AC1 (#14) every finished game gets the same flat XP, with no perfect bonus")
     func ac1EveryFinishedGameGetsFlatXP() throws {
         let (repo, root) = try repository()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -59,7 +59,7 @@ struct WordGameLogTests {
         #expect(try repo.gameLog().tally(.timedQuiz) == GameTally(finished: 4, perfect: 2))
     }
 
-    @Test("#14 AC1 a finish from an erased learner-data epoch is refused and saves nothing")
+    @Test("word-games/14#AC1 (#14) a finish from an erased learner-data epoch is refused and saves nothing")
     func ac1StaleEpochIsRefused() throws {
         let (repo, root) = try repository()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -70,7 +70,7 @@ struct WordGameLogTests {
         #expect(try repo.rewardLedger().xp == 0)
     }
 
-    @Test("#14 AC1 if the clock moved backward the game is saved without XP")
+    @Test("word-games/14#AC1 (#14) if the clock moved backward the game is saved without XP")
     func ac1ClockMovedBackSavesGameWithoutXP() throws {
         let (repo, root) = try repository()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -84,7 +84,7 @@ struct WordGameLogTests {
         #expect(try repo.rewardLedger().xp == 0)
     }
 
-    @Test("#14 AC1 a record keeps each word id once, up to the word limit")
+    @Test("word-games/14#AC1 (#14) a record keeps each word id once, up to the word limit")
     func ac1RecordKeepsUniqueWordIDsUpToTheLimit() throws {
         let (repo, root) = try repository()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -94,7 +94,7 @@ struct WordGameLogTests {
         #expect(Array(saved.wordIDs.prefix(3)) == ["a", "b", "w0"])
     }
 
-    @Test("#14 AC2 a quit game leaves the game log and XP unchanged")
+    @Test("word-games/14#AC2 (#14) a quit game leaves the game log and XP unchanged")
     func ac2QuitGameLeavesLogAndXPUnchanged() throws {
         // A quit game calls nothing (spec #13): `finishGame` is the only writer of the game log and of game XP.
         // Proven here by doing the other Lexicon writes a game screen can trigger, then reopening the store.
@@ -112,7 +112,7 @@ struct WordGameLogTests {
         #expect(try reopened.rewardLedger().transactions.filter { $0.source.hasPrefix("game/") } == gameRows)
     }
 
-    @Test("#14 AC3 a learner document written before the game log loads with an empty game log, without a migration")
+    @Test("word-games/14#AC3 (#14) a learner document written before the game log loads with an empty game log, without a migration")
     func ac3OlderDocumentLoadsWithEmptyGameLog() throws {
         let older = #"{"preferences":{"background":"creativeAcademy","appearance":"system","coach":"elephantTeacher","countdownEnabled":false},"lessonJourneys":[],"vocabularyEnrollments":[],"vocabularyExposures":[],"customTopics":[],"vocabularyRecalls":[],"reviewCards":[],"senseCredits":[]}"#
         let document = try JSONDecoder().decode(LearnerRepository.LearnerDocument.self, from: Data(older.utf8))
@@ -126,7 +126,7 @@ struct WordGameLogTests {
         #expect(decoded.games == (try repo.gameLog()))
     }
 
-    @Test("#14 AC4 after 1,005 finished games the log keeps the 1,000 newest records and the lifetime counts read 1,005")
+    @Test("word-games/14#AC4 (#14) after 1,005 finished games the log keeps the 1,000 newest records and the lifetime counts read 1,005")
     func ac4LogKeepsNewestThousandAndLifetimeCounts() throws {
         var log = GameLog()
         let records = (0..<1_005).map { record(.wordSearch, perfect: $0.isMultiple(of: 5), at: $0) }
@@ -141,7 +141,7 @@ struct WordGameLogTests {
         #expect(log.tally(.wordSearch).finished == 1_005)
     }
 
-    @Test("#14 AC4 the repository applies the cap, keeps counting past it, and never pays a dropped game twice")
+    @Test("word-games/14#AC4 (#14) the repository applies the cap, keeps counting past it, and never pays a dropped game twice")
     func ac4RepositoryKeepsCountingPastTheCap() throws {
         let (repo, root) = try repository()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -163,7 +163,7 @@ struct WordGameLogTests {
         #expect(try repo.rewardLedger().xp == xp)
     }
 
-    @Test("#14 AC5 finishing a game leaves every review card unchanged")
+    @Test("word-games/14#AC5 (#14) finishing a game leaves every review card unchanged")
     func ac5FinishingAGameLeavesReviewCardsUnchanged() throws {
         let (repo, root) = try repository()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -180,7 +180,7 @@ struct WordGameLogTests {
         #expect(after.lexicon == before.lexicon)
     }
 
-    @Test("#14 AC6 the data-model docs describe the game log")
+    @Test("word-games/14#AC6 (#14) the data-model docs describe the game log")
     func ac6DataModelDocsDescribeTheGameLog() throws {
         let doc = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .appendingPathComponent("../../docs/database/data-model.md").standardizedFileURL
