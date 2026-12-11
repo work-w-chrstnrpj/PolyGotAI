@@ -22,7 +22,7 @@ struct RewardOverview: View {
                         NavigationLink("Preferences") { RewardSettingsView(storage: storage) }
                             .frame(minHeight: 44).accessibilityIdentifier("rewards.settings")
                     }
-                    if !ledger.pendingAwards.isEmpty && ledger.settings.celebration != .off {
+                    if !AwardFamily.shownAwards(ledger.pendingAwards, in: ledger).isEmpty && ledger.settings.celebration != .off {
                         RewardCelebrationView(ledger: ledger) { perform {
                             try storage.repository?.acknowledgeRewards(ledger.pendingAwards.map(\.id), epoch: ledger.epoch, revision: ledger.revision)
                         } }

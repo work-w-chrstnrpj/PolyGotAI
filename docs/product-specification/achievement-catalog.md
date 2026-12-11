@@ -13,6 +13,8 @@
 > - **Rules:** `AwardEvaluator.swift` works badges out from stored data on every save and when the badge screens open, so earlier work counts. Earned badges are never taken back. Levels, time in the app, rank tests, coach stages and Easy words stay Progress milestones and are not duplicated as badges. A conversation counts after two partner replies; a timed test counts when it ends. Before the activity log existed, saved Talk and writing feedback stand in.
 > - Data: `catalog.json` fields `visibility`, `symbol`, `tiers` are optional; `LabExtrasState.activities` is optional. Old learner data decodes unchanged. Source: `tools/curriculum/update_awards_v2.py` (idempotent).
 
+> **Word game badges — 2026-12-11 (#18, spec #13, ADR-0014).** The catalog is now 106 families: the 97 already in `AwardCatalog.json` plus the nine below. Existing families are unchanged. See [Word game badges](#word-game-badges).
+
 
 ## What this inventory counts
 
@@ -173,6 +175,24 @@ Adopted artwork exists for seven of the ten coaches; the three newer coaches hav
 | AW-TR-06S | Speaker: Intelligible Target Delivery — {objective} | Trainer learning badge | TR-SPEAK qualified audio judgment on two fresh target utterances and reference anchors; include reviewed new-task and day-7/day-28 evidence before a retained specialist-skill claim. One objective does not prove mastery of the profession. | Added in v1 |
 | AW-TR-07C | Creative Writer Practice Completed | Trainer-completion badge | First actual completed reviewed Creative Writer specialist pack with required attempts/self-review. Selecting the character or using it to present a CEFR lesson does not count. | Added in v1 |
 | AW-TR-07S | Creative Writer: Coherent Creative Expression — {objective} | Trainer learning badge | TR-WRITE coherent setup/event/outcome, two concrete details and consistent follow-up, with written/spoken evidence separate; include reviewed new-task and day-7/day-28 evidence before a retained specialist-skill claim. One objective does not prove mastery of the profession. | Added in v1 |
+
+## Word game badges
+
+Added 2026-12-11 (#18). `AwardEvaluator` works them out from the game log's lifetime counts per game (`GameLog.tally`), which keep counting after old game records leave the log, so earlier games count. Earned badges are never awarded twice or taken back. They use an SF Symbol until artwork exists. A badge stays hidden, even once earned, until its games are in the Lexicon games list (`WordGame.listed` in `Domain/WordGameLog.swift`). One rule per badge (`AwardEvaluator.gameBadgeRequirement`): a game's own badge needs that game listed, Played All Seven needs all seven, and Perfect Game needs any one. Badge lists, recent badges and celebrations all use it. Rule version `aw-word-games-1`, binding `SC-owner-2026-12-11`.
+
+| ID | Name | Type | Condition | Symbol |
+| --- | --- | --- | --- | --- |
+| AW-WG-01 | Timed Quiz | Tiered participation badge | Finish 5, 25 and 100 Timed Quiz games. | `gauge.with.needle.fill` |
+| AW-WG-02 | Challenge | Tiered participation badge | Finish 5, 25 and 100 Challenge games. | `flag.checkered` |
+| AW-WG-03 | Hangman | Tiered participation badge | Finish 5, 25 and 100 Hangman games. | `textformat.abc` |
+| AW-WG-04 | Gaps | Tiered participation badge | Finish 5, 25 and 100 Gaps games. | `square.dashed` |
+| AW-WG-05 | Word Relay | Tiered participation badge | Finish 5, 25 and 100 Word Relay games. | `arrow.triangle.2.circlepath` |
+| AW-WG-06 | Word Search | Tiered participation badge | Finish 5, 25 and 100 Word Search games. | `magnifyingglass` |
+| AW-WG-07 | Crossword | Tiered participation badge | Finish 5, 25 and 100 Crossword games. | `square.grid.3x3.fill` |
+| AW-WG-08 | Played All Seven | Completion badge | Finish at least one game of each of the seven word games. | `gamecontroller.fill` |
+| AW-WG-09 | Perfect Game | Tiered participation badge | Finish 1, 10 and 25 [perfect games](../../GLOSSARY.md) across all word games: no wrong answer or miss; Timed Quiz also needs 10 correct, Word Relay a chain of 20. | `star.square.fill` |
+
+A quit game has no record and counts for nothing. Perfect Game is separate from AW-LX-08 Perfect Round (Practice and Vocabulary Enricher rounds).
 
 ## Required family expansion before implementation
 

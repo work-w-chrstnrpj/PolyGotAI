@@ -19,9 +19,29 @@ struct AwardInputs {
     var perfectRounds = 0
     /// Ranks opened by passing their test.
     var passedTests: Set<String> = []
+    /// Lifetime word game counts from the game log (#18). A game with no entry counts as zero.
+    var gameTallies: [WordGame: GameTally] = [:]
 
     /// "lessonID@version" of every finished journey.
     var finished: Set<String> { Set(journeys.filter { $0.completedAt != nil }.map { $0.lessonID + "@" + $0.contentVersion }) }
+}
+
+/// Which listed word games a word game badge needs before it shows (#18).
+enum GameBadgeRequirement: Equatable {
+    /// This game's own badge: the game is listed.
+    case one(WordGame)
+    /// Played All Seven: every game is listed.
+    case all
+    /// Perfect Game: at least one game is listed.
+    case any
+
+    func isMet(listed: Set<WordGame>) -> Bool {
+        switch self {
+        case .one(let game): listed.contains(game)
+        case .all: listed.isSuperset(of: WordGame.allCases)
+        case .any: !listed.isEmpty
+        }
+    }
 }
 
 /// v2 badges (2026-10-30). Earned badges are never taken back, even if the learner later un-marks a video.
@@ -37,6 +57,26 @@ enum AwardEvaluator {
     static let timedTiers = [5, 25, 100]
     static let enricherTiers = [1, 10, 50]
     static let perfectTiers = [1, 10, 25]
+    static let wordGameTiers = [5, 25, 100]
+    static let perfectGameTiers = [1, 10, 25]
+    /// One tiered badge per word game (#18).
+    static let wordGameFamilies: [WordGame: String] = [
+        .timedQuiz: "AW-WG-01", .challenge: "AW-WG-02", .hangman: "AW-WG-03", .gaps: "AW-WG-04",
+        .wordRelay: "AW-WG-05", .wordSearch: "AW-WG-06", .crossword: "AW-WG-07"
+    ]
+    static let playedAllGamesFamily = "AW-WG-08"
+    static let perfectGameFamily = "AW-WG-09"
+    static let wordGameBadgeFamilies = WordGame.allCases.compactMap { wordGameFamilies[$0] } + [playedAllGamesFamily, perfectGameFamily]
+
+    /// The one rule for which word games must be in the games list (`WordGame.listed`) before a badge shows.
+    /// Nil for every family that is not a word game badge.
+    static func gameBadgeRequirement(_ family: String) -> GameBadgeRequirement? {
+        switch family {
+        case playedAllGamesFamily: .all
+        case perfectGameFamily: .any
+        default: wordGameFamilies.first { $0.value == family }.map { .one($0.key) }
+        }
+    }
     /// Each current lesson needs a completed attempt at this first-try exercise accuracy.
     static let coachExamPassingAccuracy = 0.8
     static let coachExamFamilies: [TrackCoach: String] = [
@@ -55,6 +95,7 @@ enum AwardEvaluator {
         lexicon(&ledger, inputs, now: now)
         videos(&ledger, inputs, now: now)
         timedTests(&ledger, inputs, now: now)
+        wordGames(&ledger, inputs, now: now)
     }
 
     private static func tiers(_ family: String, _ list: [Int], count: Int, _ ledger: inout RewardLedger, now: Date, evidence: [String]) {
@@ -163,5 +204,17 @@ enum AwardEvaluator {
         if total > 0 { ledger.award("AW-TT-01", now: now, evidence: ["timed"]) }
         tiers("AW-TT-02", timedTiers, count: total, &ledger, now: now, evidence: ["timed"])
         if kinds.count == TimedTestKind.allCases.count { ledger.award("AW-TT-03", now: now, evidence: kinds.sorted()) }
+    }
+
+    /// Word game badges (#18) from the game log's lifetime counts, so they keep counting after old records leave the log.
+    private static func wordGames(_ ledger: inout RewardLedger, _ inputs: AwardInputs, now: Date) {
+        for game in WordGame.allCases {
+            guard let family = wordGameFamilies[game] else { continue }
+            tiers(family, wordGameTiers, count: inputs.gameTallies[game]?.finished ?? 0, &ledger, now: now, evidence: [game.rawValue])
+        }
+        let played = WordGame.allCases.filter { (inputs.gameTallies[$0]?.finished ?? 0) > 0 }
+        if played.count == WordGame.allCases.count { ledger.award(playedAllGamesFamily, now: now, evidence: played.map(\.rawValue)) }
+        let perfect = inputs.gameTallies.values.reduce(0) { $0 + $1.perfect }
+        tiers(perfectGameFamily, perfectGameTiers, count: perfect, &ledger, now: now, evidence: ["game"])
     }
 }

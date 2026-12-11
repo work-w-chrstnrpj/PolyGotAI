@@ -6,6 +6,7 @@
 - Screen copy rules → `tools/native/copy-audit.sh`
 - Content validation scripts → `tools/curriculum/`
 - Content tests → `application/SpeechCoachAITests/CourseContentTests.swift`, `TrackContentTests.swift`, `LexiconTests.swift`
-- Word game log and game XP → `application/SpeechCoachAITests/WordGameLogTests.swift`
+- Badges → `application/SpeechCoachAITests/AwardEvaluatorTests.swift`, `CoachExamBadgeTests.swift`, `WordGameBadgeTests.swift` (word game badges, #18), `RewardDeliveryTests.swift`
+- Word games → `application/SpeechCoachAITests/WordGameLogTests.swift` (game log, #14)
 - Manual cases and runs → `qa/`
 - Docs → `docs/testing/test-specification.md`

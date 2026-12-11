@@ -179,6 +179,7 @@ extension AwardInputs {
             wordsInAction: (document.lexicon?.action ?? [:]).values.filter { $0.correctStreak > 0 }.count,
             enricherRounds: document.lexicon?.enricherRounds ?? 0,
             perfectRounds: document.lexicon?.perfectRounds ?? 0,
-            passedTests: Set(document.passedJumpTests ?? []))
+            passedTests: Set(document.passedJumpTests ?? []),
+            gameTallies: document.games.map { log in Dictionary(uniqueKeysWithValues: WordGame.allCases.map { ($0, log.tally($0)) }) } ?? [:])
     }
 }

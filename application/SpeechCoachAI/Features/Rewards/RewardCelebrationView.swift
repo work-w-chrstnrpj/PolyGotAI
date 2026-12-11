@@ -12,17 +12,16 @@ struct RewardCelebrationView: View {
     @State private var feedback = RewardFeedback()
     private var motion: Bool { !reduceMotion && !ledger.settings.quiet && ledger.settings.celebration != .off }
     var body: some View {
+        let shown = AwardFamily.shownAwards(ledger.pendingAwards, in: ledger)
         KitCard {
             Text("Your practice, recognized").font(.headline)
-            Text("\(ledger.pendingAwards.count) new achievement\(ledger.pendingAwards.count == 1 ? "" : "s") · already saved")
-            ForEach(ledger.pendingAwards) { award in
-                if let family = AwardFamily.catalog.first(where: { $0.id == award.family }) {
-                    HStack {
-                        RewardArtwork(family: family, size: 48)
-                            .opacity(revealed || !motion ? 1 : 0.6)
-                            .scaleEffect(revealed || !motion || ledger.settings.celebration == .subtle ? 1 : 0.96)
-                        Text(family.title + (award.tier.map { " · \($0)" } ?? ""))
-                    }
+            Text("\(shown.count) new achievement\(shown.count == 1 ? "" : "s") · already saved")
+            ForEach(shown, id: \.award.id) { family, award in
+                HStack {
+                    RewardArtwork(family: family, size: 48)
+                        .opacity(revealed || !motion ? 1 : 0.6)
+                        .scaleEffect(revealed || !motion || ledger.settings.celebration == .subtle ? 1 : 0.96)
+                    Text(family.title + (award.tier.map { " · \($0)" } ?? ""))
                 }
             }
             Button("Continue", action: acknowledge).frame(minHeight: 44).accessibilityIdentifier("rewards.continue")

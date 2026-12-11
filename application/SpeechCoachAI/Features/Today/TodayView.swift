@@ -202,8 +202,7 @@ struct RecentBadges: View {
     var limit = 3
 
     var body: some View {
-        let recent = ledger.awards.sorted { $0.earnedAt > $1.earnedAt }
-            .compactMap { award in AwardFamily.catalog.first { $0.id == award.family } }
+        let recent = AwardFamily.shownAwards(ledger.awards.sorted { $0.earnedAt > $1.earnedAt }, in: ledger).map(\.family)
         let unique = recent.reduce(into: [AwardFamily]()) { list, family in if !list.contains(family) { list.append(family) } }
         if !unique.isEmpty {
             VStack(alignment: .leading, spacing: Kit.Space.m) {
