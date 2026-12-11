@@ -1052,3 +1052,26 @@ Copy this, fill it in, and append it at the bottom. Delete lines that don't appl
 **Verification:** 17 iPhone practice UI checks passed. The broader run recorded 68 passes and 5 UI failures before result finalization was interrupted. Copy audit, curriculum validation, Figma helper verification, provider installer fixture and toolbox checks passed.
 **Open:** Physical-device QA (#9), provider acceptance (#10), UI failures and a toolbox release gate that cannot read GitHub tickets. No live provider calls.
 **Docs:** Updated the test specification, commands, capability report and progress tracker. [Release verification report](qa/runs/2026-11-10-v0.2.0-release-report.md).
+
+### LOG-0122 · 2026-12-11 10:40 · Claude · DECISION
+**Phase:** Word games (new feature, grilling) · **Status:** Decided; spec and tickets not written yet
+**Summary:** Owner decisions from the word-games grilling session: seven word games (Timed Quiz, Challenge, Hangman, Gaps, Word Relay, Word Search, Crossword), our own design, under **Games** in the Lexicon tab, offline, learner's words first. Games never grade review cards; they count as Lexicon practice time, give flat XP per finished game, and save game records in a new optional learner-document field (owner approved the schema change 2026-12-11). Badges: one tiered per game (5/25/100), Played all seven, Perfect game (1/10/25). Word Relay is a last-letter chain against the Coach, checked with the on-device spell checker. Built in three slices: Gaps, Timed Quiz, Hangman; then Challenge, Word Relay; then Word Search, Crossword.
+**Docs:** [ADR-0014](docs/adr/0014-word-games-are-practice-with-their-own-game-log.md), [GLOSSARY.md](GLOSSARY.md) (Word game, Game record, Perfect game, Word Relay chain). Toolbox validation passed.
+**Not verified:** no code yet.
+
+### LOG-0123 · 2026-12-11 10:42 · Claude · CHANGE
+**Phase:** Word games spec · **Status:** Spec written; tickets not written yet
+**Summary:** Wrote the word-games spec as GitHub issue [#13](https://github.com/work-w-chrstnrpj/PolyGotAI/issues/13) (labels spec, ready-for-agent), from the decisions in LOG-0122 plus the perfect-game rules (Timed Quiz: no wrong answer and at least 10 correct; Word Relay: chain reaches 20). Six test seams agreed with the owner. ADR-0014 now links #13 and says the game log keeps lifetime counts per game.
+**Docs:** [ADR-0014](docs/adr/0014-word-games-are-practice-with-their-own-game-log.md), [GLOSSARY.md](GLOSSARY.md).
+**Not verified:** no code; nothing committed.
+
+### LOG-0124 · 2026-12-11 10:44 · Claude · CHANGE
+**Phase:** Word games test plan (#13) · **Status:** Draft, waiting for owner confirmation
+**Summary:** Wrote [qa/plans/word-games.md](qa/plans/word-games.md): 14 scored risks (top: broken Word Search or Crossword grids, score 9), scope by level for all 28 stories, four vague criteria rewritten as measurable, fixtures, entry and exit criteria per slice, and 5 QA and automation tickets for /to-tickets.
+**Not verified:** no code; nothing committed.
+
+### LOG-0125 · 2026-12-11 10:47 · Claude · CHANGE
+**Phase:** Word games tickets (#13) · **Status:** 14 tickets published as sub-issues of #13; no code yet
+**Summary:** Owner approved the test plan and the breakdown. Slice 1: #14 game log (start here), #15 Games list and Gaps, #16 Timed Quiz, #17 Hangman, #18 badges, #19 automation, #20 QA. Slice 2: #21 Challenge, #22 Word Relay, #23 QA. Slice 3: #24 Word Search, #25 Crossword, #26 automation, #27 QA. QA device passes are labelled ready-for-human (new label). Test plan marked approved with the ticket numbers.
+**Docs:** [qa/plans/word-games.md](qa/plans/word-games.md).
+**Not verified:** no code; nothing committed.
