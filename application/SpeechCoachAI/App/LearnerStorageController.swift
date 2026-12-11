@@ -34,9 +34,16 @@ final class LearnerStorageController {
     }
 
     /// Saves each stretch of practice time of a minute or more (lesson, Lexicon, Lab).
-    @ObservationIgnored lazy var practice = PracticeRecorder { [weak self] stretch in
+    @ObservationIgnored lazy var practice = PracticeRecorder(defaults: Self.practiceDefaults(fixtureID: SpeakingEnvironment.fixtureID)) { [weak self] stretch in
         guard let repository = self?.repository else { throw LearnerStorageError.unavailable }
         try repository.recordPractice(stretch)
+    }
+
+    /// Where the practice recorder keeps its open and pending stretches. A UI-test fixture run gets its own suite, named
+    /// like its store folder, so synthetic stretches never reach the learner's real data (ticket #30).
+    static func practiceDefaults(fixtureID: UUID?) -> UserDefaults {
+        guard let fixtureID else { return .standard }
+        return UserDefaults(suiteName: "SpeakingUITest-" + fixtureID.uuidString) ?? .standard
     }
 
     /// Folder for the store and private files. Nil means Application Support (the app's own data).

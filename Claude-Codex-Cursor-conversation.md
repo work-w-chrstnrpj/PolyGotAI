@@ -1075,3 +1075,13 @@ Copy this, fill it in, and append it at the bottom. Delete lines that don't appl
 **Summary:** Owner approved the test plan and the breakdown. Slice 1: #14 game log (start here), #15 Games list and Gaps, #16 Timed Quiz, #17 Hangman, #18 badges, #19 automation, #20 QA. Slice 2: #21 Challenge, #22 Word Relay, #23 QA. Slice 3: #24 Word Search, #25 Crossword, #26 automation, #27 QA. QA device passes are labelled ready-for-human (new label). Test plan marked approved with the ticket numbers.
 **Docs:** [qa/plans/word-games.md](qa/plans/word-games.md).
 **Not verified:** no code; nothing committed.
+
+### LOG-0126 · 2026-12-11 11:59 · Claude · CHANGE
+**Phase:** Code review of #4–#8, bug fixes #28–#30 · **Status:** Fixed and tested; not committed
+**Summary:** Reviewed the practice-time commits ce85581..7012245 (standards and spec axes); summaries are on #4–#8 (#7 approved with nits; the others need changes). Filed and fixed three bugs:
+- #28: practice time stopped for good after more than 30 s inactive on a practice screen; the recorder now reopens on return.
+- #29: the recording screen's Lab marker never crossed its sheet; recording now reports Lesson directly. ADR-0012 note added.
+- #30: UI-test fixture runs now keep practice state in an isolated defaults suite.
+Files: `App/PracticeRecorder.swift`, `App/LearnerStorageController.swift`, `Features/Recording/RecordingView.swift`, `SpeechCoachAITests/PracticeRecorderTests.swift`, ADR-0012.
+**Verification:** iPad (A16): 25 practice unit tests and 11 PracticeTabBarUITests passed. The #28 test was seen failing without the fix.
+**Not verified:** iPhone run and the full `verify.sh` suite (the #14 session was using the iPhone simulator); a device check. Remaining review nits (touch recogniser ADR, area from view order, keyboard typing as idle, missing Today and Settings bar asserts) are not ticketed.

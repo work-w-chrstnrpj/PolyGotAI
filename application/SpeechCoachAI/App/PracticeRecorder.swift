@@ -13,6 +13,10 @@ final class PracticeRecorder {
     private let save: (PracticeStretch) throws -> Void
     private let clock: () -> Date
     private var pending: [PracticeStretch]
+    /// The area the shell's practice-screen marker reports.
+    private var markerArea: PracticeArea?
+    /// The area of a practice screen presented over the shell (recording), if one is open.
+    private var presentedArea: PracticeArea?
 
     private enum Key {
         static let open = "practice.open"        // PracticeOpenSnapshot of the stretch in progress
@@ -45,10 +49,25 @@ final class PracticeRecorder {
 
     /// The marker's area changed: nil when no practice screen is open. Same area again changes nothing.
     func areaChanged(_ area: PracticeArea?) {
-        guard area != tracker.area else { return }
+        markerArea = area
+        syncArea()
+    }
+
+    /// A screen presented in a sheet or cover (whose marker cannot reach the shell) opened in `area`, or closed (nil).
+    /// While it is open its area wins over the marker; closing returns to the marker's area (ticket #29).
+    func presentedAreaChanged(_ area: PracticeArea?) {
+        presentedArea = area
+        syncArea()
+    }
+
+    /// Opens, switches or closes the tracker's stretch to match the screen in front. Also reopens a stretch that ended
+    /// while the app was away, because the screen is still open (ticket #28).
+    private func syncArea() {
+        let wanted = presentedArea ?? markerArea
+        guard wanted != tracker.area else { return }
         let now = clock()
         var finished: [PracticeStretch] = []
-        if let area { finished = tracker.screenOpened(area, at: now) }
+        if let wanted { finished = tracker.screenOpened(wanted, at: now) }
         else { finished = tracker.screenClosed(at: now) }
         hold(finished)
         persistOpen()
@@ -56,7 +75,7 @@ final class PracticeRecorder {
     }
 
     /// A touch happened somewhere in the app. Only the fact is kept.
-    func touched() { tracker.touch(at: clock()); }
+    func touched() { tracker.touch(at: clock()) }
 
     func scenePhaseChanged(_ phase: ScenePhase) {
         let now = clock()
@@ -65,6 +84,7 @@ final class PracticeRecorder {
             hold(tracker.becameActive(at: now))
             persistOpen()
             flushPending()
+            syncArea()
         case .inactive, .background:
             tracker.becameInactive(at: now)
             persistOpen()

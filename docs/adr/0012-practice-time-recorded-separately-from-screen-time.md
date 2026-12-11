@@ -23,3 +23,7 @@ Record **practice time** in a new practice log beside the usage log, in the same
 ## Consequences
 
 Progress shows Screen time and Practice time side by side, with a Lesson, Lexicon and Lab breakdown, and Today shows practice time. Screen time code and data are untouched. The recorder keeps the open stretch on the device and recovers it after a crash. New practice screens must carry the `.practiceScreen(area:)` marker or they are not counted and keep the tab bar. Idle thresholds are constants in `PracticeTracker`; changing them needs a new ADR.
+
+## Note — 2026-12-11 (ticket #29)
+
+A `.practiceScreen(area:)` marker is a SwiftUI preference and does not cross a sheet or full-screen cover. A practice screen that is always presented (today only recording) reports its area to the recorder directly when it appears and disappears; while it is open its area wins over the marker, and closing it returns to the marker's area. Every recording opens from a lesson, so recording counts as Lesson. The decision is unchanged; this records how presented screens follow it.
