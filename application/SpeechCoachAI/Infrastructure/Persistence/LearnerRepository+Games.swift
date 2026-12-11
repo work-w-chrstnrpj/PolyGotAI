@@ -31,4 +31,30 @@ extension LearnerRepository {
         try write(stored)
         return record
     }
+
+    /// Saves a game the learner finished. A quit (unfinished) game saves nothing and returns nil.
+    @discardableResult
+    func finishGame<Rules: WordGameRules>(_ rules: Rules, id: UUID, epoch: UUID) throws -> GameRecord? {
+        guard rules.isFinished else { return nil }
+        return try finishGame(id: id, game: Rules.game, score: rules.score, perfect: rules.isPerfect, wordIDs: rules.wordIDs, epoch: epoch)
+    }
+
+    /// Whether a bank word is in Daily Training: an enrolment in review, or a review card.
+    func isInTraining(_ word: LexiconWord) throws -> Bool {
+        let stored = try document()
+        return stored.vocabularyEnrollments.contains { $0.itemId == word.itemId && $0.senseId == LexiconWord.senseId && $0.inReview }
+            || stored.reviewCards.contains { $0.itemId == word.itemId && $0.senseId == LexiconWord.senseId }
+    }
+
+    /// Add to training from a results screen: puts the word in Daily Training through the Lexicon enrolment path only when it
+    /// is not there yet (a word saved but not in review is turned on). Never grades a card. Returns whether the word was added.
+    @discardableResult
+    func addToTraining(_ word: LexiconWord, bankVersion: String) throws -> Bool {
+        guard try !isInTraining(word) else { return false }
+        if let saved = try document().vocabularyEnrollments.first(where: { $0.itemId == word.itemId && $0.senseId == LexiconWord.senseId }) {
+            try addCollectedVocabularyToReview(saved)
+            return true
+        }
+        return try !startLexiconWords([word], bankVersion: bankVersion).isEmpty
+    }
 }

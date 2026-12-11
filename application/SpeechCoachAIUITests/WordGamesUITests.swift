@@ -1,0 +1,72 @@
+import XCTest
+
+/// Ticket #15 (spec #13): the Games entry on the Lexicon home, the games list, a full game of Gaps, results and Add to training.
+final class WordGamesUITests: XCTestCase {
+    override func setUp() { super.setUp(); continueAfterFailure = false }
+
+    @MainActor private func launch() -> XCUIApplication {
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchEnvironment["SC_SPEAKING_FIXTURE"] = UUID().uuidString
+        app.launch()
+        let pad = app.buttons["navigation.vocabulary"].firstMatch
+        if pad.waitForExistence(timeout: 8) { pad.tap() } else { app.tabBars.buttons["Lexicon"].tap() }
+        return app
+    }
+
+    @discardableResult @MainActor private func reach(_ app: XCUIApplication, _ element: XCUIElement) -> XCUIElement {
+        XCTAssertTrue(element.waitForExistence(timeout: 8), "\(element) missing")
+        for _ in 0..<10 where !element.isHittable { app.swipeUp() }
+        return element
+    }
+
+    @MainActor private func barVisible(_ app: XCUIApplication) -> Bool {
+        app.tabBars.firstMatch.exists || app.buttons["navigation.learn"].exists
+    }
+
+    @MainActor func testIssue15AC1GamesEntryOpensListWithGaps() {
+        let app = launch()
+        reach(app, app.buttons["lexicon.games"]).tap()
+        XCTAssertTrue(app.buttons["games.gaps"].waitForExistence(timeout: 8), "AC1: the games list shows Gaps")
+        XCTAssertTrue(app.buttons["games.pack"].exists, "AC2: a pack can be chosen")
+        XCTAssertFalse(app.buttons["games.hangman"].exists, "unfinished games stay hidden")
+        XCTAssertTrue(barVisible(app), "the games list keeps the tab bar")
+    }
+
+    @MainActor func testIssue15AC3AC4AC5AC6FinishGapsSeeResultsAndAddToTraining() {
+        let app = launch()
+        reach(app, app.buttons["lexicon.games"]).tap()
+        reach(app, app.buttons["games.gaps"]).tap()
+        XCTAssertTrue(app.staticTexts["gaps.sentence"].waitForExistence(timeout: 8), "AC3: a sentence with a gap")
+        XCTAssertFalse(barVisible(app), "AC6: the tab bar is hidden while playing")
+        XCTAssertTrue(app.textFields["gaps.field"].exists, "AC3: a typing field")
+        XCTAssertTrue(app.buttons["dictation.button"].exists, "AC3: the field has a dictation button")
+
+        // First word typed (always wrong, so there is a missed word), the rest chosen.
+        let field = app.textFields["gaps.field"]
+        field.tap(); field.typeText("zzzz\n")
+        XCTAssertTrue(app.staticTexts["gaps.feedback"].waitForExistence(timeout: 1), "AC3: feedback shows at once")
+        reach(app, app.buttons["gaps.next"]).tap()
+        for _ in 1..<10 {
+            reach(app, app.buttons["gaps.showChoices"]).tap()
+            reach(app, app.buttons["gaps.choice.0"]).tap()
+            XCTAssertTrue(app.staticTexts["gaps.feedback"].waitForExistence(timeout: 1), "AC3: feedback shows at once")
+            XCTAssertFalse(barVisible(app), "AC6")
+            reach(app, app.buttons["gaps.next"]).tap()
+        }
+
+        XCTAssertTrue(app.buttons["games.results.done"].waitForExistence(timeout: 8), "AC4: the results screen")
+        let words = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'games.results.word.'"))
+        XCTAssertEqual(words.count, 10, "AC4: every word is listed")
+        XCTAssertFalse(barVisible(app), "AC6: results are part of the game")
+        let add = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'games.results.add.'")).firstMatch
+        reach(app, add)
+        let id = add.identifier.replacingOccurrences(of: "games.results.add.", with: "")
+        add.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["games.results.inTraining.\(id)"].waitForExistence(timeout: 5), "AC4: Add to training")
+
+        reach(app, app.buttons["games.results.done"]).tap()
+        XCTAssertTrue(app.buttons["games.gaps"].waitForExistence(timeout: 8))
+        XCTAssertTrue(barVisible(app), "the tab bar returns on the games list")
+    }
+}
