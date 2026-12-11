@@ -11,5 +11,6 @@ Learner data is one JSON document in SwiftData (ADR-0002). Paths are repo-relati
 - Lesson progress → `application/SpeechCoachAI/Domain/LessonJourney.swift`
 - Review cards (FSRS-6) → `application/SpeechCoachAI/Domain/ReviewSchedule.swift`, `application/Vendor/swift-fsrs/`
 - Rewards ledger → `application/SpeechCoachAI/Domain/RewardLedger.swift`
+- Word game log (optional `games`, ADR-0014) → `application/SpeechCoachAI/Domain/WordGameLog.swift`, `LearnerRepository+Games.swift`
 - Bundled content (read-only) → `application/SpeechCoachAI/Resources/Curriculum/`, `application/SpeechCoachAI/Resources/Tracks/`, `application/SpeechCoachAI/Resources/Lexicon/`, `application/SpeechCoachAI/Resources/SpeechLab/`, `application/SpeechCoachAI/Resources/Rewards/`
 - Docs → `docs/database/data-model.md`

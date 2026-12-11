@@ -87,6 +87,15 @@ Word lists are chosen from open, well-known lists; **all meanings and examples a
 - **Saved words:** only words kept from lessons and the word of the day, searchable, each with its next review or **Add to training**. Lexicon bank words and pack words are no longer mixed in.
 - **Synonyms:** 1,746 of 2,376 bank words carry `synonyms`. Older words: `tools/curriculum/lexdata/synonyms.py`, applied by `add_synonyms.py`; Phase 14 words carry theirs in `lexdata/more_*.py`. Near-synonyms in the same pack list each other, so neither is offered as a wrong choice for the other. Words without an honest synonym (most concrete nouns) are asked as sentence questions only.
 
+## Games (spec #13, ADR-0014; ticket #15, 2026-12-11)
+
+- **Where:** a **Games** row on the Lexicon home opens the games list. The list shows only games that are finished (today: **Gaps**), each with one short line, and a **Words from** menu: "Your words" (default) or any pack that is not hidden. The list keeps the tab bar; game and results screens hide it and count as Lexicon practice time (`.practiceScreen(area: .lexicon)`).
+- **Word picker:** a chosen pack first, then the learner's training words (bank words in Daily Training), then packs at the current Rank (the highest unlocked level), then lower Ranks, nearest first. Only words the game can use (Gaps needs an example sentence), each once. Field packs only when chosen; hidden packs are skipped. A game starts only with its full count, so a new A1 learner can always play.
+- **Gaps:** 10 words. Each shows one of the word's example sentences with the word blanked. The learner types it (the field has the dictation button), dictates it, or taps **Show choices** and picks one of four (other words' forms, same part of speech first). Case and end punctuation are ignored; spelling must otherwise match. Right or wrong shows at once with the answer, then **Next**. A perfect game has every word right.
+- **Results:** the score and every word with its meaning, right or missed. A missed word has **Add to training**, which enrols it in Daily Training only when it has no card; it never grades a card. **Play again** and **Done**.
+- **Game log and XP:** finishing (answering the 10th word) saves one game record and gives the flat game XP once; leaving early saves nothing.
+- **Rules shape:** each game is a pure value type (`WordGameRules`) driven by moves and a seeded generator; `LearnerRepository.finishGame(_:id:epoch:)` saves any finished one, and `WordGameResultsView` is shared by every game.
+
 ## Not in scope
 
 Spanish or other languages, shared decks between learners, importing from Anki, handwriting, images on cards.
