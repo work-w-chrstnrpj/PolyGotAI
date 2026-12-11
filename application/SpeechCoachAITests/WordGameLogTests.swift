@@ -59,6 +59,40 @@ struct WordGameLogTests {
         #expect(try repo.gameLog().tally(.timedQuiz) == GameTally(finished: 4, perfect: 2))
     }
 
+    @Test("word-games/14#AC1 (#14) a second finish with the same id but a different score or perfect value is ignored")
+    func ac1RepeatFinishWithDifferentValuesIsIgnored() throws {
+        let (repo, root) = try repository()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let id = UUID()
+        let first = try #require(try finish(repo, id: id, game: .gaps, score: 2, perfect: false))
+        #expect(try finish(repo, id: id, game: .gaps, score: 9, perfect: true) == nil)
+        #expect(try finish(repo, id: id, game: .hangman, score: 1, perfect: false) == nil)
+        let log = try repo.gameLog()
+        #expect(log.records == [first])
+        #expect(log.tally(.gaps) == GameTally(finished: 1, perfect: 0))
+        #expect(log.tally(.hangman) == GameTally())
+        #expect(try repo.rewardLedger().xp == gameXP)
+    }
+
+    @Test("word-games/14#AC1 (#14) a perfect game is stored only when the game's minimum score is met")
+    func ac1PerfectNeedsTheGameMinimum() throws {
+        #expect(WordGame.timedQuiz.minimumPerfectScore == 10)
+        #expect(WordGame.wordRelay.minimumPerfectScore == 20)
+        #expect(WordGame.allCases.filter { $0 != .timedQuiz && $0 != .wordRelay }.allSatisfy { $0.minimumPerfectScore == 0 })
+        let (repo, root) = try repository()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let cases: [(WordGame, Int, Bool)] = [(.timedQuiz, 9, false), (.timedQuiz, 10, true), (.wordRelay, 19, false), (.wordRelay, 20, true), (.hangman, 0, true)]
+        for (game, score, expected) in cases {
+            let saved = try #require(try finish(repo, game: game, score: score, perfect: true))
+            #expect(saved.perfect == expected, "\(game) at \(score)")
+        }
+        let log = try repo.gameLog()
+        #expect(log.tally(.timedQuiz) == GameTally(finished: 2, perfect: 1))
+        #expect(log.tally(.wordRelay) == GameTally(finished: 2, perfect: 1))
+        // A game the learner did not finish perfectly is never upgraded.
+        #expect(try finish(repo, game: .timedQuiz, score: 30, perfect: false)?.perfect == false)
+    }
+
     @Test("word-games/14#AC1 (#14) a finish from an erased learner-data epoch is refused and saves nothing")
     func ac1StaleEpochIsRefused() throws {
         let (repo, root) = try repository()
@@ -124,6 +158,21 @@ struct WordGameLogTests {
         let encoded = try JSONEncoder().encode(try repo.document())
         let decoded = try JSONDecoder().decode(LearnerRepository.LearnerDocument.self, from: encoded)
         #expect(decoded.games == (try repo.gameLog()))
+    }
+
+    @Test("word-games/14#AC3 (#14) a game record with an unknown game is skipped and the rest of the document still loads")
+    func ac3UnknownGameRecordIsSkipped() throws {
+        let known = UUID().uuidString, unknown = UUID().uuidString
+        let games = #"{"records":[{"id":"\#(known)","game":"hangman","date":0,"score":4,"perfect":false,"wordIDs":["a"]},"# +
+            #"{"id":"\#(unknown)","game":"futureGame","date":1,"score":9,"perfect":true,"wordIDs":[]}],"# +
+            #""tallies":{"hangman":{"finished":3,"perfect":1},"futureGame":{"finished":2,"perfect":2}}}"#
+        let json = #"{"preferences":{"background":"creativeAcademy","appearance":"system","coach":"elephantTeacher","countdownEnabled":false},"reviewCards":[],"games":"# + games + "}"
+        let document = try JSONDecoder().decode(LearnerRepository.LearnerDocument.self, from: Data(json.utf8))
+        let log = try #require(document.games)
+        #expect(log.records.map(\.id.uuidString) == [known])
+        #expect(log.tally(.hangman) == GameTally(finished: 3, perfect: 1))
+        #expect(log.tallies["futureGame"] == GameTally(finished: 2, perfect: 2))   // Kept, so a newer build still counts it.
+        #expect(document.preferences.coach == .elephantTeacher)
     }
 
     @Test("word-games/14#AC4 (#14) after 1,005 finished games the log keeps the 1,000 newest records and the lifetime counts read 1,005")

@@ -6,6 +6,7 @@ extension LearnerRepository {
 
     /// Saves a finished word game in one write: the game record, the lifetime counts and the flat game XP.
     /// `write` then reconciles the ledger and evaluates awards in the same save.
+    /// A game counts as perfect only when its `minimumPerfectScore` is met.
     /// Returns nil and changes nothing when this game was already finished. A quit game does not call this.
     /// If the clock moved backward, the game is still saved but earns no XP (clock problems never block practice).
     @discardableResult
@@ -17,7 +18,7 @@ extension LearnerRepository {
         let now = try effectiveNow()
         var seen = Set<String>()
         let words = Array(wordIDs.filter { seen.insert($0).inserted }.prefix(WordGameRewards.wordLimit))
-        let record = GameRecord(id: id, game: game, date: now, score: max(0, score), perfect: perfect, wordIDs: words)
+        let record = GameRecord(id: id, game: game, date: now, score: max(0, score), perfect: perfect && score >= game.minimumPerfectScore, wordIDs: words)
         var log = stored.games ?? GameLog()
         guard log.record(record) else { return nil }
         var ledger = try stored.rewards ?? RewardLedger(epoch: epoch, startedAt: now)
