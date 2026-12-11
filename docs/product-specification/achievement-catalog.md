@@ -178,7 +178,7 @@ Adopted artwork exists for seven of the ten coaches; the three newer coaches hav
 
 ## Word game badges
 
-Added 2026-12-11 (#18). `AwardEvaluator` works them out from the game log's lifetime counts per game (`GameLog.tally`), which keep counting after old game records leave the log, so earlier games count. Earned badges are never awarded twice or taken back. They use an SF Symbol until artwork exists. A badge stays hidden until its games are in the Lexicon games list (`WordGame.listed` in `Domain/WordGameLog.swift`): a game's own badge needs that game listed, Played All Seven needs all seven, and Perfect Game needs any one.
+Added 2026-12-11 (#18). `AwardEvaluator` works them out from the game log's lifetime counts per game (`GameLog.tally`), which keep counting after old game records leave the log, so earlier games count. Earned badges are never awarded twice or taken back. They use an SF Symbol until artwork exists. A badge stays hidden, even once earned, until its games are in the Lexicon games list (`WordGame.listed` in `Domain/WordGameLog.swift`). One rule per badge (`AwardEvaluator.gameBadgeRequirement`): a game's own badge needs that game listed, Played All Seven needs all seven, and Perfect Game needs any one. Badge lists, recent badges and celebrations all use it. Rule version `aw-word-games-1`, binding `SC-owner-2026-12-11`.
 
 | ID | Name | Type | Condition | Symbol |
 | --- | --- | --- | --- | --- |

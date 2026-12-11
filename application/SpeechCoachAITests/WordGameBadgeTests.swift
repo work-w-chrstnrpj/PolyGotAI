@@ -3,6 +3,7 @@ import Testing
 @testable import SpeechCoachAI
 
 /// Word game badges (#18, spec #13): worked out from the game log's lifetime counts.
+@Suite(.serialized)
 struct WordGameBadgeTests {
     private let now = Date(timeIntervalSince1970: 1_792_800_000)
 
@@ -153,5 +154,51 @@ struct WordGameBadgeTests {
             let symbol = try #require(entry.symbol)
             #expect(text.contains("| \(id) | \(entry.title) |") && text.contains("`\(symbol)`"), "\(id) is missing from the doc")
         }
+    }
+
+    @Test("word-games/18#AC5 each game badge has one listing requirement: its game, all seven or any one")
+    func oneRequirementPerBadge() {
+        for (game, id) in AwardEvaluator.wordGameFamilies { #expect(AwardEvaluator.gameBadgeRequirement(id) == .one(game)) }
+        #expect(AwardEvaluator.gameBadgeRequirement(AwardEvaluator.playedAllGamesFamily) == .all)
+        #expect(AwardEvaluator.gameBadgeRequirement(AwardEvaluator.perfectGameFamily) == .any)
+        #expect(AwardEvaluator.wordGameBadgeFamilies.allSatisfy { AwardEvaluator.gameBadgeRequirement($0) != nil })
+        for other in AwardFamily.catalog.map(\.id) where !AwardEvaluator.wordGameBadgeFamilies.contains(other) {
+            #expect(AwardEvaluator.gameBadgeRequirement(other) == nil, "\(other)")
+        }
+        let all = Set(WordGame.allCases)
+        #expect(GameBadgeRequirement.one(.gaps).isMet(listed: [.gaps]) && !GameBadgeRequirement.one(.gaps).isMet(listed: [.hangman]))
+        #expect(GameBadgeRequirement.all.isMet(listed: all) && !GameBadgeRequirement.all.isMet(listed: all.subtracting([.gaps])))
+        #expect(GameBadgeRequirement.any.isMet(listed: [.crossword]) && !GameBadgeRequirement.any.isMet(listed: []))
+    }
+
+    @Test("word-games/18#AC5 recent badges and the celebration list leave out an earned badge whose game is not listed")
+    func earnedButUnlistedBadgeIsLeftOutOfAwardLists() {
+        var value = ledger()
+        value.award("AW-TT-01", now: now, evidence: ["timed"])
+        evaluate(&value, [.gaps: GameTally(finished: 5)])
+        #expect(value.awards.map(\.family) == ["AW-TT-01", "AW-WG-04"])
+        let hidden = AwardFamily.shownAwards(value.awards, in: value, listedGames: [])
+        #expect(hidden.map(\.family.id) == ["AW-TT-01"])
+        let listed = AwardFamily.shownAwards(value.awards, in: value, listedGames: [.gaps])
+        #expect(listed.map(\.family.id) == ["AW-TT-01", "AW-WG-04"] && listed.last?.award.tier == 5)
+    }
+
+    @Test("word-games/18#AC1 finishing games through the repository earns the game and perfect badges")
+    func finishingGamesThroughTheRepositoryEarnsBadges() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("GAMEBADGES-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let repo = try LearnerRepository(root: root, now: { now }, uptime: { 0 }, protectedDataAvailable: { true })
+        func finish(perfect: Bool) throws {
+            try repo.finishGame(id: UUID(), game: .gaps, score: 3, perfect: perfect, wordIDs: ["w"], epoch: repo.learningDataEpoch())
+        }
+        for _ in 0..<4 { try finish(perfect: false) }
+        #expect(try tiers(repo.rewardLedger(), "AW-WG-04").isEmpty, "4 finished games earn nothing")
+        try finish(perfect: true)
+        let value = try repo.rewardLedger()
+        #expect(tiers(value, "AW-WG-04") == [5])
+        #expect(tiers(value, AwardEvaluator.perfectGameFamily) == [1])
+        // Shown once Gaps is in the games list.
+        let shown = AwardFamily.shownAwards(value.awards, in: value, listedGames: [.gaps]).map(\.family.id)
+        #expect(Set(shown).isSuperset(of: ["AW-WG-04", AwardEvaluator.perfectGameFamily]))
     }
 }

@@ -26,6 +26,24 @@ struct AwardInputs {
     var finished: Set<String> { Set(journeys.filter { $0.completedAt != nil }.map { $0.lessonID + "@" + $0.contentVersion }) }
 }
 
+/// Which listed word games a word game badge needs before it shows (#18).
+enum GameBadgeRequirement: Equatable {
+    /// This game's own badge: the game is listed.
+    case one(WordGame)
+    /// Played All Seven: every game is listed.
+    case all
+    /// Perfect Game: at least one game is listed.
+    case any
+
+    func isMet(listed: Set<WordGame>) -> Bool {
+        switch self {
+        case .one(let game): listed.contains(game)
+        case .all: listed.isSuperset(of: WordGame.allCases)
+        case .any: !listed.isEmpty
+        }
+    }
+}
+
 /// v2 badges (2026-10-30). Earned badges are never taken back, even if the learner later un-marks a video.
 enum AwardEvaluator {
     static let conversationTiers = [5, 10, 25, 50]
@@ -49,6 +67,16 @@ enum AwardEvaluator {
     static let playedAllGamesFamily = "AW-WG-08"
     static let perfectGameFamily = "AW-WG-09"
     static let wordGameBadgeFamilies = WordGame.allCases.compactMap { wordGameFamilies[$0] } + [playedAllGamesFamily, perfectGameFamily]
+
+    /// The one rule for which word games must be in the games list (`WordGame.listed`) before a badge shows.
+    /// Nil for every family that is not a word game badge.
+    static func gameBadgeRequirement(_ family: String) -> GameBadgeRequirement? {
+        switch family {
+        case playedAllGamesFamily: .all
+        case perfectGameFamily: .any
+        default: wordGameFamilies.first { $0.value == family }.map { .one($0.key) }
+        }
+    }
     /// Each current lesson needs a completed attempt at this first-try exercise accuracy.
     static let coachExamPassingAccuracy = 0.8
     static let coachExamFamilies: [TrackCoach: String] = [

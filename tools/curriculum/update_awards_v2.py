@@ -16,6 +16,9 @@ ARTWORK = Path("assets/artwork-v2-2026-11-01/manifest.json")
 COACH_EXAM_ARTWORK = Path("assets/coach-exam-badges-2026-11-01/manifest.json")
 RULE = "aw-personal-2"
 BINDING = "SC-owner-2026-10-30"
+# Word game badges (#18) carry their own rule and binding version.
+WORD_GAME_RULE = "aw-word-games-1"
+WORD_GAME_BINDING = "SC-owner-2026-12-11"
 LIVE = "personalUseParticipation"
 
 LEGACY = {"AW-P-02", "AW-TR-01C", "AW-TR-02C", "AW-TR-04C"}
@@ -101,6 +104,8 @@ def main() -> None:
                    subject=source["subject"] if source else title, collectible=True, ruleVersion=RULE,
                    availability=LIVE, unavailableReason="", manifestOwner="AwardEvaluator", ruleTemplate="R-V2-STORED-STATE",
                    bindingVersion=BINDING, finiteSet="Worked out from stored learner data.", contentTargetIDs=[])
+        if fid.startswith("AW-WG-"):
+            row.update(ruleVersion=WORD_GAME_RULE, bindingVersion=WORD_GAME_BINDING)
         if symbol:
             row["symbol"] = symbol
         if tiers:
@@ -129,8 +134,10 @@ def main() -> None:
     out = json.dumps(rows, indent=2, ensure_ascii=False) + ("\n" if text.endswith("\n") else "")
     if out != text:
         PATH.write_text(out, encoding="utf-8")
-    shown = [r for r in rows if r.get("visibility") is None]
-    print(f"{len(rows)} families: {len(shown)} shown, "
+    # Word game badges have no catalog visibility; the app hides them until their games are listed (WordGame.listed).
+    games = [r for r in rows if r["id"].startswith("AW-WG-")]
+    shown = [r for r in rows if r.get("visibility") is None and r not in games]
+    print(f"{len(rows)} families: {len(shown)} shown, {len(games)} word game (shown once their games are listed), "
           f"{sum(r.get('visibility') == 'legacy' for r in rows)} legacy, {sum(r.get('visibility') == 'hidden' for r in rows)} hidden")
 
 
