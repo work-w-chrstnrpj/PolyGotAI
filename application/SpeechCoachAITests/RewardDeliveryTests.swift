@@ -138,11 +138,14 @@ struct RewardDeliveryTests {
         #expect(RewardReminderScheduler.goalMet(value, now: now, calendar: calendar))
     }
     @Test func adoptedArtMappingsMatchSourceHashesAndRemainDecodableAtNativeSize() throws {
-        // 86 existing families plus eleven coach exam badges (2026-11-01).
-        #expect(AwardFamily.catalog.count == 97 && Set(AwardFamily.catalog.map(\.id)).count == 97)
+        // 86 existing families plus eleven coach exam badges (2026-11-01) plus nine word game badges (#18).
+        #expect(AwardFamily.catalog.count == 106 && Set(AwardFamily.catalog.map(\.id)).count == 106)
         #expect(AwardFamily.supports(lessonID: "intro-01", version: "4"))
         #expect(!AwardFamily.supports(lessonID: "intro-01", version: "unadopted-future"))
-        for family in AwardFamily.catalog {
+        // Word game badges use an SF Symbol until artwork exists (#18).
+        let symbolOnly = Set(AwardEvaluator.wordGameBadgeFamilies)
+        for family in AwardFamily.catalog where symbolOnly.contains(family.id) { #expect(family.filename.isEmpty && family.symbol != nil) }
+        for family in AwardFamily.catalog where !symbolOnly.contains(family.id) {
             #expect(!family.filename.isEmpty, "\(family.id) needs its finished badge artwork")
             let url = try #require(Bundle.main.url(forResource: family.filename, withExtension: nil, subdirectory: "masters"))
             let data = try Data(contentsOf: url)

@@ -4,6 +4,7 @@
 - Keeps badges only reachable through the hidden introduction lesson for learners who already hold them ("legacy").
 - Renames AW-P-05 and rewires Talk and course badges to what the app does now (AwardEvaluator.swift).
 - Adds new badges for coaches, Lexicon, Lab videos and timed tests, with artwork from the delivery manifest.
+- 2026-12-11 (#18): adds nine word game badges (AW-WG-01–09) with SF Symbols.
 
 Run from the project root: python3 tools/curriculum/update_awards_v2.py
 """
@@ -51,6 +52,18 @@ NEW = [
     ("AW-LX-07", "Enricher Rounds", "Tiered participation badge", "Finish 1, 10 and 50 Vocabulary Enricher rounds.", "sparkles", [1, 10, 50], None),
     ("AW-LX-08", "Perfect Round", "Tiered participation badge", "Get every question right in 1, 10 and 25 Practice or Vocabulary Enricher rounds.", "star.circle.fill", [1, 10, 25], None),
     ("AW-CR-11", "Fast Track", "Completion badge", "Pass a rank test with a perfect score and skip a level.", "hare.fill", None, None),
+    # 2026-12-11 word games (#18). Hidden until their games are in the Lexicon games list (WordGame.listed).
+    ("AW-WG-01", "Timed Quiz", "Tiered participation badge", "Finish 5, 25 and 100 Timed Quiz games.", "gauge.with.needle.fill", [5, 25, 100], None),
+    ("AW-WG-02", "Challenge", "Tiered participation badge", "Finish 5, 25 and 100 Challenge games.", "flag.checkered", [5, 25, 100], None),
+    ("AW-WG-03", "Hangman", "Tiered participation badge", "Finish 5, 25 and 100 Hangman games.", "textformat.abc", [5, 25, 100], None),
+    ("AW-WG-04", "Gaps", "Tiered participation badge", "Finish 5, 25 and 100 Gaps games.", "square.dashed", [5, 25, 100], None),
+    ("AW-WG-05", "Word Relay", "Tiered participation badge", "Finish 5, 25 and 100 Word Relay games.", "arrow.triangle.2.circlepath", [5, 25, 100], None),
+    ("AW-WG-06", "Word Search", "Tiered participation badge", "Finish 5, 25 and 100 Word Search games.", "magnifyingglass", [5, 25, 100], None),
+    ("AW-WG-07", "Crossword", "Tiered participation badge", "Finish 5, 25 and 100 Crossword games.", "square.grid.3x3.fill", [5, 25, 100], None),
+    ("AW-WG-08", "Played All Seven", "Completion badge", "Finish at least one game of each of the seven word games.", "gamecontroller.fill", None, None),
+    ("AW-WG-09", "Perfect Game", "Tiered participation badge",
+     "Finish 1, 10 and 25 word games with no wrong answer or miss. Timed Quiz also needs 10 correct; Word Relay a chain of 20.",
+     "star.square.fill", [1, 10, 25], None),
 ]
 # New badges go after this family so the "next to earn" tiles show current features first.
 INSERT_AFTER = "AW-C-05"
