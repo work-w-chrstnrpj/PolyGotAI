@@ -32,6 +32,8 @@ extension LearnerRepository {
         var usage: UsageLog? = nil
         /// Practice time (stretches of a minute or more in Lesson, Lexicon, Lab). Optional; absent in older documents.
         var practice: PracticeLog? = nil
+        /// Word games (ADR-0014): the newest 1,000 game records and lifetime counts per game. Optional; absent in older documents.
+        var games: GameLog? = nil
 
         init(preferences: LearnerPreferences, lessonJourneys: [LessonJourney] = [],
              vocabularyEnrollments: [VocabularyEnrollment] = [], vocabularyExposures: [VocabularyExposure] = [],
@@ -55,7 +57,7 @@ extension LearnerRepository {
         }
 
         private enum CodingKeys: String, CodingKey {
-            case preferences, lessonJourneys, vocabularyEnrollments, vocabularyExposures, customTopics, vocabularyRecalls, reviewCards, senseCredits, openRecall, dailyChoice, confidenceNote, attemptFormats, reviewSettings, practiceGoal, speakingPracticeArchives, learningResources, rewards, passedJumpTests, lexicon, speechLab, labFeedback, usage, practice
+            case preferences, lessonJourneys, vocabularyEnrollments, vocabularyExposures, customTopics, vocabularyRecalls, reviewCards, senseCredits, openRecall, dailyChoice, confidenceNote, attemptFormats, reviewSettings, practiceGoal, speakingPracticeArchives, learningResources, rewards, passedJumpTests, lexicon, speechLab, labFeedback, usage, practice, games
         }
 
         init(from decoder: Decoder) throws {
@@ -83,6 +85,7 @@ extension LearnerRepository {
             labFeedback = try container.decodeIfPresent([StoredLabFeedback].self, forKey: .labFeedback)
             usage = try container.decodeIfPresent(UsageLog.self, forKey: .usage)
             practice = try container.decodeIfPresent(PracticeLog.self, forKey: .practice)
+            games = try container.decodeIfPresent(GameLog.self, forKey: .games)
         }
 
         func encode(to encoder: Encoder) throws {
@@ -110,6 +113,7 @@ extension LearnerRepository {
             try container.encodeIfPresent(labFeedback, forKey: .labFeedback)
             try container.encodeIfPresent(usage, forKey: .usage)
             try container.encodeIfPresent(practice, forKey: .practice)
+            try container.encodeIfPresent(games, forKey: .games)
         }
 
         func customLibrary() -> CustomVocabularyLibrary {

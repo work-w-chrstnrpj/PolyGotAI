@@ -68,7 +68,7 @@ struct RewardLedger: Codable, Equatable {
         clockHighWaterDay = day
     }
 
-    mutating func credit(source: String, activity: String, kind: String, day: String, now: Date, freshReview: Bool = false) throws {
+    mutating func credit(source: String, activity: String, kind: String, day: String, now: Date, freshReview: Bool = false, reason: String? = nil) throws {
         guard ["exercise", "speaking", "review"].contains(kind), !source.isEmpty, !activity.isEmpty else { throw RewardError.invalidRequest }
         let fullXP = kind == "speaking" ? 30 : 10
         // Source identity survives restart, timezone changes and repeated callbacks.
@@ -90,7 +90,7 @@ struct RewardLedger: Codable, Equatable {
         let wasAway = practiceDays.last.flatMap(RewardPolicy.ordinal).flatMap { last in RewardPolicy.ordinal(day).map { $0 - last - 1 >= 7 } } ?? false
         transactions.append(RewardTransaction(id: "credit/" + source, source: source, activity: activity, day: day, createdAt: now,
             xp: fullXP * multiplier / 2, gold: 0,
-            reason: multiplier == 2 ? "Completed \(kind) with correction or self-review" : multiplier == 1 ? "One meaningful repeat · half credit" : "Further practice · no additional XP", kind: kind, multiplier: multiplier))
+            reason: reason ?? (multiplier == 2 ? "Completed \(kind) with correction or self-review" : multiplier == 1 ? "One meaningful repeat · half credit" : "Further practice · no additional XP"), kind: kind, multiplier: multiplier))
         if settings.autoFreeze { protectMissedDays(endingAt: day, now: now) }
         if wasAway { award("AW-C-05", now: now, evidence: [source]) }
         evaluateAwards(now: now)
