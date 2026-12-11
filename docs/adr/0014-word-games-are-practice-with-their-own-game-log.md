@@ -23,3 +23,5 @@ Word games never grade review cards. They count as **practice time** in the Lexi
 ## Consequences
 
 Badges for games are worked out by `AwardEvaluator` from game records, like the other v2 badges. Review scheduling stays the same. Game screens must carry the `.practiceScreen(area: .lexicon)` marker. The record cap drops the oldest records, so the game log also keeps lifetime counts per game (finished and perfect), and tiered badges read those counts, not the records. Changing whether games grade cards needs a new ADR.
+
+**Implementation note (2026-12-11, ticket #14):** Lexicon training has no per-round XP; each rated card earns one 10 XP credit. "One Lexicon training round" is therefore read as one full-credit `exercise` reward (10 XP) per finished game, keyed by the game id so it is paid once and never discounted as a repeat. It counts toward practice days and the streak. Pending owner confirmation of the amount.
