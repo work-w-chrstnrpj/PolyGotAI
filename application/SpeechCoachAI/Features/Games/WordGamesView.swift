@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Games (spec #13): the word games the learner can play, with a choice of where the words come from.
-/// Only finished games are listed (`WordGame.playable`). This list keeps the tab bar; game screens hide it.
+/// Only finished games are listed (`WordGame.listed`). This list keeps the tab bar; game screens hide it.
 struct WordGamesView: View {
     var storage: LearnerStorageController
     var bank: LexiconBank = LexiconBankLoader.bundled
@@ -19,7 +19,7 @@ struct WordGamesView: View {
                         ForEach(packs) { group in Text(group.title).tag(Optional(group.id)) }
                     }
                 }
-                ForEach(WordGame.playable) { game in
+                ForEach(WordGame.listed) { game in
                     NavigationLink { WordGameScreen(game: game, storage: storage, bank: bank, pack: pack) } label: {
                         KitCard { KitContentRow(symbol: game.symbol, title: game.title, detail: game.tagline, showsChevron: true) }
                     }

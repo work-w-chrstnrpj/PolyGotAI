@@ -3,9 +3,6 @@ import Foundation
 // MARK: Word games: catalog, rules shape and word picker (spec #13, ADR-0014)
 
 extension WordGame {
-    /// Games shown in the games list. A game joins this list only when it is finished (unfinished games stay hidden).
-    static let playable: [WordGame] = [.gaps]
-
     var title: String {
         switch self {
         case .timedQuiz: "Timed Quiz"

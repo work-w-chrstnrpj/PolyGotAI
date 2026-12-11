@@ -1092,3 +1092,8 @@ Copy this, fill it in, and append it at the bottom. Delete lines that don't appl
 **For others (#16, #17, #21, #22, #24, #25):** add the game to `WordGame.playable`, a case in `WordGameScreen`, a `canUse` rule; make the rules conform to `WordGameRules`; reuse `WordGameResultsView` and `finishGame(_:id:epoch:)`. Renumber this entry if #18 took LOG-0127.
 **Open items:** owner yes on "a chosen pack comes first, then the usual fill" (a small pack still gives 10 words).
 **Docs/tracker updated:** lexicon spec, maps, #15 evidence comment.
+
+### LOG-0128 · 2026-12-11 18:35 · Claude [Opus] · CHANGE
+**Phase:** Ticket [#15](https://github.com/work-w-chrstnrpj/PolyGotAI/issues/15), alignment with #18 · **Status:** DONE, committed on `claude/word-games-gaps-32cb1f`, not pushed
+**Summary:** The shown-games list is now `WordGame.listed` in `Domain/WordGameLog.swift`, the same declaration and comment as #18 (`claude/word-games-badges-8c0e36`), with value `[.gaps]` (was `WordGame.playable` in `Domain/WordGames.swift`). Merging both branches conflicts only on that one line; keep `[.gaps]`. The owner confirmed 10 XP per finished game (closes the open item in LOG-0126).
+**Verification:** GapsGameTests + WordGameLogTests 27/27, WordGamesUITests 2/2 on the iPad (A16) simulator. Corrects the "For others" line of LOG-0127: use `WordGame.listed`, not `playable`.

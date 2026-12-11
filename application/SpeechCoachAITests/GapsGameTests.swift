@@ -36,9 +36,9 @@ struct GapsGameTests {
 
     @Test("word-games/15#AC1 (#15) the games list shows only games that work, and Gaps is one of them")
     func ac1GamesListShowsGaps() {
-        #expect(WordGame.playable.contains(.gaps))
-        #expect(WordGame.playable.allSatisfy { !$0.title.isEmpty && !$0.symbol.isEmpty && !$0.tagline.isEmpty })
-        #expect(WordGame.playable.allSatisfy { $0.tagline.count <= 40 }, "one short helper line")
+        #expect(WordGame.listed.contains(.gaps))
+        #expect(WordGame.listed.allSatisfy { !$0.title.isEmpty && !$0.symbol.isEmpty && !$0.tagline.isEmpty })
+        #expect(WordGame.listed.allSatisfy { $0.tagline.count <= 40 }, "one short helper line")
     }
 
     // MARK: AC2 word picker

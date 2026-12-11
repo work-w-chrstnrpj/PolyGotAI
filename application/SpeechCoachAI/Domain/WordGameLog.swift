@@ -6,6 +6,10 @@ import Foundation
 enum WordGame: String, Codable, CaseIterable, Identifiable {
     case timedQuiz, challenge, hangman, gaps, wordRelay, wordSearch, crossword
     var id: String { rawValue }
+
+    /// The games shown in the Lexicon games list, in list order. The one place that decides which games are out:
+    /// a game's badges stay hidden until it is listed here (#18). Add a game when its screen ships (#15 adds `.gaps`).
+    static let listed: [WordGame] = [.gaps]
 }
 
 /// One finished word game. A quit game has no record.
