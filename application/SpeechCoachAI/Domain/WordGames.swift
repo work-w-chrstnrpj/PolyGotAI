@@ -44,6 +44,7 @@ extension WordGame {
     func canUse(_ word: LexiconWord) -> Bool {
         switch self {
         case .gaps: !word.parsedExamples.isEmpty
+        case .wordRelay: word.lemma.count >= 2 && word.lemma.allSatisfy { $0.isASCII && $0.isLetter }
         default: true
         }
     }

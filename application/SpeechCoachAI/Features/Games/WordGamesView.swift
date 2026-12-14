@@ -48,6 +48,7 @@ struct WordGameScreen: View {
     var body: some View {
         switch game {
         case .gaps: GapsGameView(storage: storage, bank: bank, pack: pack)
+        case .wordRelay: WordRelayGameView(storage: storage, bank: bank, pack: pack)
         default: EmptyView()
         }
     }
