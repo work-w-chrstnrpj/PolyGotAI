@@ -44,6 +44,7 @@ extension WordGame {
     func canUse(_ word: LexiconWord) -> Bool {
         switch self {
         case .gaps: !word.parsedExamples.isEmpty
+        case .crossword: CrosswordGame.canUse(word)
         default: true
         }
     }
