@@ -18,7 +18,7 @@ enum WordGame: String, Codable, CaseIterable, Identifiable {
 
     /// The games shown in the Lexicon games list, in list order. The one place that decides which games are out:
     /// a game's badges stay hidden until it is listed here (#18). Add a game when its screen ships.
-    static let listed: [WordGame] = [.timedQuiz, .challenge, .hangman, .gaps, .wordRelay]
+    static let listed: [WordGame] = [.timedQuiz, .challenge, .hangman, .gaps, .wordRelay, .wordSearch]
 }
 
 /// One finished word game. A quit game has no record.

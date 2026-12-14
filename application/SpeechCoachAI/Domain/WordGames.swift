@@ -48,6 +48,8 @@ extension WordGame {
         case .hangman: HangmanGame.canUse(word)
         case .gaps: !word.parsedExamples.isEmpty
         case .wordRelay: word.lemma.count >= 2 && word.lemma.allSatisfy { $0.isASCII && $0.isLetter }
+        case .wordSearch: WordSearchGrid.gridText(word.lemma).map { WordSearchGame.wordLengths.contains($0.count) } == true
+            && !word.meaning.isEmpty && !LexiconPracticeBuilder.mentions(word.meaning, word.lemma)
         default: true
         }
     }
