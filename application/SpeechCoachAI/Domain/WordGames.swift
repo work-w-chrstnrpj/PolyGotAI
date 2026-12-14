@@ -43,6 +43,7 @@ extension WordGame {
     /// Whether a word has the fields this game uses.
     func canUse(_ word: LexiconWord) -> Bool {
         switch self {
+        case .challenge: ChallengeGame.Kind.allCases.contains { $0.canAsk(word) }
         case .gaps: !word.parsedExamples.isEmpty
         default: true
         }
