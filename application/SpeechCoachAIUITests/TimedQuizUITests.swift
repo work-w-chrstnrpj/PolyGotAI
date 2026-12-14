@@ -43,8 +43,16 @@ final class TimedQuizUITests: XCTestCase {
             let choice = app.buttons["quiz.choice.0"]
             XCTAssertTrue(choice.waitForExistence(timeout: 3))
             for _ in 0..<20 where !choice.isEnabled { _ = done.waitForExistence(timeout: 0.2) }
+            let meaning = app.staticTexts["quiz.meaning"]
+            let before = meaning.label
             choice.tap()
-            XCTAssertTrue(app.staticTexts["quiz.feedback"].waitForExistence(timeout: 1), "AC2: feedback shows at once (\(answered))")
+            // The countdown redraws every 0.2 s, so XCUITest's wait for an idle app can outlast the 0.6 s feedback.
+            // Here we check the answer landed (feedback or the next meaning); the 0.3 s rule is timed in TimedQuizGameTests.
+            let feedback = app.descendants(matching: .any)["quiz.feedback"].firstMatch
+            let answeredPredicate = NSPredicate { _, _ in feedback.exists || (meaning.exists && meaning.label != before) }
+            expectation(for: answeredPredicate, evaluatedWith: nil)
+            waitForExpectations(timeout: 3)
+            XCTAssertTrue(feedback.exists || meaning.label != before, "AC2: the answer is marked (\(answered))")
         }
         XCTAssertFalse(done.waitForExistence(timeout: 30), "AC1: still playing well before 60 seconds")
         XCTAssertTrue(done.waitForExistence(timeout: 45), "AC1: the game ends at 60 seconds")
