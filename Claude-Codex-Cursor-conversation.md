@@ -1120,3 +1120,9 @@ Files: `App/PracticeRecorder.swift`, `App/LearnerStorageController.swift`, `Feat
 **Phase:** Ticket [#15](https://github.com/work-w-chrstnrpj/PolyGotAI/issues/15), alignment with #18 · **Status:** DONE, committed on `claude/word-games-gaps-32cb1f`, not pushed
 **Summary:** The shown-games list is now `WordGame.listed` in `Domain/WordGameLog.swift`, the same declaration and comment as #18 (`claude/word-games-badges-8c0e36`), with value `[.gaps]` (was `WordGame.playable` in `Domain/WordGames.swift`). Merging both branches conflicts only on that one line; keep `[.gaps]`. The owner confirmed 10 XP per finished game (closes the open item in LOG-0126).
 **Verification:** GapsGameTests + WordGameLogTests 27/27, WordGamesUITests 2/2 on the iPad (A16) simulator. Corrects the "For others" line of LOG-0127: use `WordGame.listed`, not `playable`.
+
+### LOG-0132 · 2026-12-11 19:45 · Claude · CHANGE
+**Phase:** Word games integration (#14, #18, #15) · **Status:** Merged into development; not pushed
+**Summary:** Merged #14 (7c39add), #18 (59ec697) and #15 (c34a99b) into `development` with --no-ff. Conflicts resolved: `WordGame` keeps both `minimumPerfectScore` (#14) and `listed = [.gaps]` (#15/#18); maps take the fuller rows; shared-log entries from the branches renumbered LOG-0127 to LOG-0131 (duplicate copy of #14's entry dropped). Codex's uncommitted LOG-0120/0121 and `progress.md` edits were stashed during the merge and restored, still uncommitted.
+**Verification:** `verify.sh` on c34a99b, iPhone 18 Pro Max: 606/608. Pronunciation largest-text dark mode already failed before (baseline); BootstrapLaunch background preview is flaky (passed alone). `validate` passed.
+**Not verified:** iPad full run; device check.
