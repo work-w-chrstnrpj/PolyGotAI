@@ -51,7 +51,6 @@ extension WordGame {
         case .wordSearch: WordSearchGrid.gridText(word.lemma).map { WordSearchGame.wordLengths.contains($0.count) } == true
             && !word.meaning.isEmpty && !LexiconPracticeBuilder.mentions(word.meaning, word.lemma)
         case .crossword: CrosswordGame.canUse(word)
-        default: true
         }
     }
 }

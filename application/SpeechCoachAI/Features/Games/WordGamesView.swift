@@ -54,7 +54,6 @@ struct WordGameScreen: View {
         case .wordRelay: WordRelayGameView(storage: storage, bank: bank, pack: pack)
         case .wordSearch: WordSearchGameView(storage: storage, bank: bank, pack: pack)
         case .crossword: CrosswordGameView(storage: storage, bank: bank, pack: pack)
-        default: EmptyView()
         }
     }
 }

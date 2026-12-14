@@ -29,7 +29,9 @@ final class WordGamesUITests: XCTestCase {
         reach(app, app.buttons["lexicon.games"]).tap()
         XCTAssertTrue(app.buttons["games.gaps"].waitForExistence(timeout: 8), "AC1: the games list shows Gaps")
         XCTAssertTrue(app.buttons["games.pack"].exists, "AC2: a pack can be chosen")
-        XCTAssertFalse(app.buttons["games.crossword"].exists, "unfinished games stay hidden")
+        for game in ["timedQuiz", "challenge", "hangman", "wordRelay", "wordSearch", "crossword"] {
+            XCTAssertTrue(app.buttons["games.\(game)"].exists, "all seven games are listed")
+        }
         XCTAssertTrue(barVisible(app), "the games list keeps the tab bar")
     }
 
