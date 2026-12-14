@@ -44,6 +44,8 @@ extension WordGame {
     func canUse(_ word: LexiconWord) -> Bool {
         switch self {
         case .gaps: !word.parsedExamples.isEmpty
+        case .wordSearch: WordSearchGrid.gridText(word.lemma).map { WordSearchGame.wordLengths.contains($0.count) } == true
+            && !word.meaning.isEmpty && !LexiconPracticeBuilder.mentions(word.meaning, word.lemma)
         default: true
         }
     }
