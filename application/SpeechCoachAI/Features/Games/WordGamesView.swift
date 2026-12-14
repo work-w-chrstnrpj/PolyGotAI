@@ -48,6 +48,7 @@ struct WordGameScreen: View {
     var body: some View {
         switch game {
         case .timedQuiz: TimedQuizGameView(storage: storage, bank: bank, pack: pack)
+        case .hangman: HangmanGameView(storage: storage, bank: bank, pack: pack)
         case .gaps: GapsGameView(storage: storage, bank: bank, pack: pack)
         default: EmptyView()
         }

@@ -44,6 +44,7 @@ extension WordGame {
     func canUse(_ word: LexiconWord) -> Bool {
         switch self {
         case .timedQuiz: !word.meaning.isEmpty
+        case .hangman: HangmanGame.canUse(word)
         case .gaps: !word.parsedExamples.isEmpty
         default: true
         }
