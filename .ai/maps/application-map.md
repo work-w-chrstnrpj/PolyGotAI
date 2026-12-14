@@ -12,7 +12,7 @@ Read first: `docs/development-plan/development-plan.md` (phase and lanes), `docs
 | Course catalog | `Domain/CurriculumCatalog.swift`, `Infrastructure/Curriculum/CurriculumCatalogLoader.swift`, `Resources/Curriculum/CurriculumCatalog.json` |
 | Lesson progress | `Domain/LessonJourney.swift` |
 | Lexicon, vocabulary and review | `Features/Vocabulary/*`, `Domain/Lexicon.swift`, `LexiconTraining.swift`, `Infrastructure/Lexicon/LexiconBankLoader.swift`, `Domain/VocabularyLink.swift`, `VocabularyRecall.swift`, `ReviewSchedule.swift` (FSRS-6), `CustomVocabulary.swift` |
-| Word games (spec #13, ADR-0014) | `Features/Games/*` (games list, one screen per game, shared results), `Domain/WordGames.swift` (catalog, `WordGameRules`, word picker), `Domain/GapsGame.swift`, `Domain/WordGameLog.swift`, `Infrastructure/Persistence/LearnerRepository+Games.swift` (game log, XP, Add to training) |
+| Word games (spec #13, ADR-0014) | `Features/Games/*` (games list, one screen per game, shared results), `Domain/WordGames.swift` (catalog, `WordGameRules`, word picker), `Domain/GapsGame.swift`, `Domain/CrosswordGame.swift` (seeded grid builder), `Domain/WordGameLog.swift`, `Infrastructure/Persistence/LearnerRepository+Games.swift` (game log, XP, Add to training) |
 | Recording | `Features/Recording/RecordingView.swift`, `RecordingController.swift`, `Infrastructure/Audio/CaptureFile.swift` |
 | Today and Progress | `Features/Today/TodayView.swift`, `Features/Progress/ProgressOverview.swift`, `LevelAndMilestonesViews.swift`, `UsageAnalyticsView.swift`, `Domain/XPLevel.swift`, `Domain/Milestones.swift`, `Domain/UsageLog.swift` |
 | Rewards | `Domain/RewardPolicy.swift`, `RewardLedger.swift`, `AwardCatalog.swift`, `Features/Rewards/*` |
