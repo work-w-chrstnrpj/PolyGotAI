@@ -47,6 +47,7 @@ extension WordGame {
         case .challenge: ChallengeGame.Kind.allCases.contains { $0.canAsk(word) }
         case .hangman: HangmanGame.canUse(word)
         case .gaps: !word.parsedExamples.isEmpty
+        case .wordRelay: word.lemma.count >= 2 && word.lemma.allSatisfy { $0.isASCII && $0.isLetter }
         default: true
         }
     }
