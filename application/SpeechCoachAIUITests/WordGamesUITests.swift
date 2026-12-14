@@ -29,7 +29,7 @@ final class WordGamesUITests: XCTestCase {
         reach(app, app.buttons["lexicon.games"]).tap()
         XCTAssertTrue(app.buttons["games.gaps"].waitForExistence(timeout: 8), "AC1: the games list shows Gaps")
         XCTAssertTrue(app.buttons["games.pack"].exists, "AC2: a pack can be chosen")
-        XCTAssertFalse(app.buttons["games.hangman"].exists, "unfinished games stay hidden")
+        XCTAssertFalse(app.buttons["games.crossword"].exists, "unfinished games stay hidden")
         XCTAssertTrue(barVisible(app), "the games list keeps the tab bar")
     }
 
@@ -68,5 +68,34 @@ final class WordGamesUITests: XCTestCase {
         reach(app, app.buttons["games.results.done"]).tap()
         XCTAssertTrue(app.buttons["games.gaps"].waitForExistence(timeout: 8))
         XCTAssertTrue(barVisible(app), "the tab bar returns on the games list")
+    }
+
+    // MARK: Hangman (#17)
+
+    @MainActor func testIssue17AC1AC2AC3AC4FinishHangmanSeeResults() {
+        let app = launch()
+        reach(app, app.buttons["lexicon.games"]).tap()
+        reach(app, app.buttons["games.hangman"]).tap()
+        XCTAssertTrue(app.staticTexts["hangman.meaning"].waitForExistence(timeout: 8), "AC1: the meaning is shown")
+        XCTAssertFalse(barVisible(app), "the tab bar is hidden while playing")
+        XCTAssertEqual(app.textFields.count, 0, "letter buttons, no typing field")
+        let balloon = app.descendants(matching: .any)["hangman.balloon"]
+        XCTAssertTrue(balloon.exists)
+        XCTAssertEqual(balloon.label, "Balloon, 6 of 6 steps of air left", "AC3: described for VoiceOver")
+
+        // Common letters first; the game ends with a win or with the sixth miss.
+        for letter in "etaoinshrdlcumwfgypbvkjxqz" {
+            if app.buttons["hangman.results"].exists { break }
+            let key = reach(app, app.buttons["hangman.letter.\(letter)"])
+            if key.isEnabled { key.tap() }
+        }
+        XCTAssertTrue(app.staticTexts["hangman.feedback"].waitForExistence(timeout: 5), "AC1/AC2: the game ends")
+        XCTAssertTrue(balloon.label.hasPrefix("Balloon"), "AC3")
+        reach(app, app.buttons["hangman.results"]).tap()
+        XCTAssertTrue(app.buttons["games.results.done"].waitForExistence(timeout: 8), "AC4: the results screen")
+        let words = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'games.results.word.'"))
+        XCTAssertEqual(words.count, 1, "AC4: the word is listed")
+        reach(app, app.buttons["games.results.done"]).tap()
+        XCTAssertTrue(app.buttons["games.hangman"].waitForExistence(timeout: 8), "AC4: Hangman is in the games list")
     }
 }
