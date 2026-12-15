@@ -14,9 +14,12 @@ nonisolated private final class TalkNoRedirects: NSObject, URLSessionTaskDelegat
     let verification: ProviderVerification?
     let credentials: ProviderCredentialStore
     let ledger: FreeQuotaLedger
+    /// Tests inject an in-process `URLProtocol` here; the app always uses the coaching configuration.
+    let configuration: URLSessionConfiguration
     init(scope: ProviderScope, verification: ProviderVerification? = .bundled, credentials: ProviderCredentialStore = .init(),
-         ledger: FreeQuotaLedger = .shared) {
+         ledger: FreeQuotaLedger = .shared, configuration: URLSessionConfiguration = SpeakingProviderClient.configuration(for: .coaching)) {
         self.scope = scope; self.verification = verification; self.credentials = credentials; self.ledger = ledger
+        self.configuration = configuration
     }
     static func local() -> TalkStreamingClient? {
         #if DEBUG
@@ -43,8 +46,7 @@ nonisolated private final class TalkNoRedirects: NSObject, URLSessionTaskDelegat
     private func stream(_ request: TalkRequest, key: String, receive: @escaping @MainActor (String) -> Void) async throws {
         let body = try request.body()
         try Task.checkCancellation()
-        let config = SpeakingProviderClient.configuration(for: .coaching)
-        let session = URLSession(configuration: config, delegate: TalkNoRedirects(), delegateQueue: nil)
+        let session = URLSession(configuration: configuration, delegate: TalkNoRedirects(), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
         var outbound = URLRequest(url: scope.endpoint)
         outbound.httpMethod = "POST"; outbound.httpBody = body
@@ -62,7 +64,7 @@ nonisolated private final class TalkNoRedirects: NSObject, URLSessionTaskDelegat
                 throw TalkError.from(status: response.statusCode, body: errorBody) ?? .interrupted
             }
             guard response.value(forHTTPHeaderField: "Content-Type")?.lowercased().hasPrefix("text/event-stream") == true else { throw TalkError.invalidResponse }
-            var parser = TalkSSEParser(), line = Data(), count = 0
+            var parser = TalkSSEParser(expectedModel: request.model), line = Data(), count = 0
             // Byte framing caps even an unterminated line; AsyncBytes.lines has no line-size limit.
             for try await byte in bytes {
                 try Task.checkCancellation(); count += 1

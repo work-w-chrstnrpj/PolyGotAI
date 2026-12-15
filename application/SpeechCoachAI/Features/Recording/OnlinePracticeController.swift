@@ -82,6 +82,8 @@ final class OnlinePracticeController {
                 }
                 var answered = false
                 for model in ledger.available(provider.rankedModels(for: stage, body: body)) {
+                    // Check before the record exists, so a cancel between models stores nothing for an unsent model (#34).
+                    try Task.checkCancellation()
                     let latest = try repository.attempt(fresh.id)
                     let prepared = stage == .transcription
                         ? try repository.prepareTranscription(latest.id, expectedVersion: latest.version, model: model, region: "Singapore")
@@ -89,7 +91,6 @@ final class OnlinePracticeController {
                     let pending = try repository.attempt(fresh.id)
                     guard let request = pending.requests.last else { throw LearnerStorageError.invalidState }
                     activeRequest = (request.id, prepared)
-                    try Task.checkCancellation()
                     let sent = try repository.transitionRequest(request.id, status: .sent, token: prepared)
                     activeRequest = (request.id, sent)
                     let response: Data

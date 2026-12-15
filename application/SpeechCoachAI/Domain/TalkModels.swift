@@ -82,17 +82,21 @@ enum TalkError: Error, Equatable {
         case .recognition: "Allow microphone and speech access, then try again."
         }
     }
-    /// Like `status(_:)`, but a 403 carrying the free-quota code is `freeQuota`, not a key or account problem.
+    /// Like `status(_:)`, but a 403 carrying the free-quota code is `freeQuota`; any other 403 is a key problem (ADR-0013).
     static func from(status: Int, body: Data) -> TalkError? {
         status == 403 && FreeTierOnlyReply.matches(body) ? .freeQuota : Self.status(status)
     }
     static func status(_ status: Int) -> TalkError? {
-        switch status { case 200: nil; case 401: .unauthorized; case 402, 403: .quota; case 429: .rateLimited; default: .interrupted }
+        switch status { case 200: nil; case 401, 403: .unauthorized; case 402: .quota; case 429: .rateLimited; default: .interrupted }
     }
 }
 
 /// SSE framing is separate from the transport so split packets, comments and termination are testable.
 struct TalkSSEParser {
+    /// The model the turns were sent to. Like Lab replies (`ProviderCompletionContent`), every JSON frame, usage frames
+    /// included, must name exactly this model; a frame with no `model` is refused too, so an unnamed reply cannot pass.
+    let expectedModel: String
+    init(expectedModel: String) { self.expectedModel = expectedModel }
     private var dataLines: [String] = []
     private(set) var done = false
     mutating func line(_ line: String) throws -> String? {
@@ -103,6 +107,7 @@ struct TalkSSEParser {
             if payload == "[DONE]" { done = true; return nil }
             guard let data = payload.data(using: .utf8),
                   let object = try JSONSerialization.jsonObject(with: data) as? [String: Any], object["error"] == nil,
+                  !expectedModel.isEmpty, object["model"] as? String == expectedModel,
                   let choices = object["choices"] as? [[String: Any]] else { throw TalkError.invalidResponse }
             if choices.isEmpty { return nil } // optional usage frame
             guard let choice = choices.first, choice["index"] as? Int == 0,

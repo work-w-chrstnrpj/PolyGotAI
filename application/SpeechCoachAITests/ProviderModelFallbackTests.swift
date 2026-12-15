@@ -15,6 +15,8 @@ struct ProviderModelFallbackTests {
         /// Models that answer with the free-quota error.
         var exhausted: Set<String> = []
         var error: SpeakingProviderError?
+        /// Models whose send cancels the running task before answering (the learner cancels mid-request).
+        var cancelDuring: Set<String> = []
         var answerAs: String?
         var sentModels: [String] = []
         init() {
@@ -27,6 +29,7 @@ struct ProviderModelFallbackTests {
             let object = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
             let model = try #require(object["model"] as? String)
             sentModels.append(model)
+            if cancelDuring.contains(model) { withUnsafeCurrentTask { $0?.cancel() } }
             if exhausted.contains(model) { throw SpeakingProviderError.freeQuotaExhausted }
             if let error { throw error }
             let content: String
@@ -114,7 +117,10 @@ struct ProviderModelFallbackTests {
         #expect(SpeakingProviderError.from(status: 402, body: Data()) == .quotaExhausted)
         #expect(SpeakingProviderError.from(status: 429, body: Data()) == .rateLimited)
         #expect(TalkError.from(status: 403, body: body(["error": ["code": "AllocationQuota.FreeTierOnly"]])) == .freeQuota)
-        #expect(TalkError.from(status: 403, body: Data()) == .quota)
+        #expect(TalkError.from(status: 403, body: Data()) == .unauthorized, "#34: a plain 403 is a key problem.")
+        #expect(TalkError.from(status: 403, body: body(["error": ["code": "InvalidApiKey"]])) == .unauthorized)
+        #expect(TalkError.from(status: 402, body: Data()) == .quota)
+        #expect(TalkError.from(status: 429, body: body(["code": "AllocationQuota.FreeTierOnly"])) == .rateLimited)
     }
 
     @Test func exhaustedModelHandsTheSameRequestToTheNextOne() async throws {
@@ -200,14 +206,7 @@ struct ProviderModelFallbackTests {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("SC-ranked-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
         let repository = try LearnerRepository(root: root, protectedDataAvailable: { true }); defer { repository.close() }
-        let fileURL = root.appendingPathComponent("synthetic.wav")
-        let format = try #require(AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16_000, channels: 1, interleaved: true))
-        let buffer = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 16_000))
-        buffer.frameLength = 16_000; buffer.int16ChannelData?[0].initialize(repeating: 0, count: 16_000)
-        do { let file = try AVAudioFile(forWriting: fileURL, settings: format.settings, commonFormat: .pcmFormatInt16, interleaved: true); try file.write(from: buffer) }
-        let created = try repository.createAttempt(prompt: RecordingController.prompt)
-        let take = try repository.finalizeRecording(attemptID: created.id, data: Data(contentsOf: fileURL), durationMilliseconds: 1000,
-            sampleRate: 16_000, channels: 1, bitsPerSample: 16, expectedVersion: created.version)
+        let take = try recordedAttempt(repository, root: root)
         let provider = RankedProvider(); provider.exhausted = ["qwen3-asr-flash", "qwen-flash"]
         let online = OnlinePracticeController(provider: provider, scope: provider.scope, ledger: ledger())
         online.load(repository, attemptID: take.id)
@@ -223,4 +222,166 @@ struct ProviderModelFallbackTests {
         #expect(online.currentFeedback?.model == "qwen3.5-flash")
         #expect(FeedbackContent.answeredBy(try #require(online.currentFeedback)) == "Answered by qwen3.5-flash")
     }
+
+    private func recordedAttempt(_ repository: LearnerRepository, root: URL) throws -> AttemptSnapshot {
+        let fileURL = root.appendingPathComponent("synthetic.wav")
+        let format = try #require(AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16_000, channels: 1, interleaved: true))
+        let buffer = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 16_000))
+        buffer.frameLength = 16_000; buffer.int16ChannelData?[0].initialize(repeating: 0, count: 16_000)
+        do { let file = try AVAudioFile(forWriting: fileURL, settings: format.settings, commonFormat: .pcmFormatInt16, interleaved: true); try file.write(from: buffer) }
+        let created = try repository.createAttempt(prompt: RecordingController.prompt)
+        return try repository.finalizeRecording(attemptID: created.id, data: Data(contentsOf: fileURL), durationMilliseconds: 1000,
+            sampleRate: 16_000, channels: 1, bitsPerSample: 16, expectedVersion: created.version)
+    }
+    // MARK: #34 — Talk routing, reply check, cancel between models, day boundary
+
+    private func talkClient(_ key: String, ledger: FreeQuotaLedger) throws -> (TalkStreamingClient, ProviderCredentialStore) {
+        let scope = try ProviderScope(workspace: "synthetic-talk")
+        let credentials = ProviderCredentialStore(service: "SC-talk-\(UUID().uuidString)")
+        try credentials.save(key, scope: scope)
+        let verification = ProviderVerification(workspace: scope.workspace, asrModels: Self.asr, coachingModels: Self.coaching,
+            validUntil: .distantFuture, directNativePermissionVerified: true, quotaProtectionVerified: true,
+            retentionDisclosure: "x", evidenceReference: "y")
+        let configuration = SpeakingProviderClient.configuration(for: .coaching)
+        configuration.protocolClasses = [TalkStub.self] // In-process replies only: nothing leaves the device.
+        return (TalkStreamingClient(scope: scope, verification: verification, credentials: credentials, ledger: ledger,
+                                    configuration: configuration), credentials)
+    }
+    private var talkRequest: TalkRequest { TalkRequest(mode: .freeTalk, scenario: "", turns: [TalkTurn(role: .user, text: "Hello there.")]) }
+
+    @Test func talkFreeQuotaReplyMovesTheSameTurnsToTheNextModelAndMarksItSpent() async throws {
+        let key = "synthetic-talk-\(UUID().uuidString)", book = ledger()
+        let first = Self.coaching[0]
+        TalkStub.register(key: key) { model in
+            // The free-quota body arrives in two pieces, so the 403 body read must collect every byte to match the code.
+            model == first ? .init(status: 403, contentType: "application/json",
+                                   chunks: [Data(#"{"error":{"code":"AllocationQuota."#.utf8), Data(#"FreeTierOnly","message":"m"}}"#.utf8)])
+                           : .stream(model: model, text: "Nice to meet you. ")
+        }
+        let (client, credentials) = try talkClient(key, ledger: book); defer { try? credentials.removeAll() }
+        var text = ""
+        try await client.stream(talkRequest) { text += $0 }
+        #expect(text == "Nice to meet you. ")
+        #expect(TalkStub.models(key: key) == [first, Self.coaching[1]])
+        #expect(book.isSpent(first))
+        #expect(!book.isSpent(Self.coaching[1]))
+    }
+
+    @Test(arguments: [403, 429])
+    func talkPlainForbiddenAndRateLimitStopAtTheFirstModel(_ status: Int) async throws {
+        let key = "synthetic-talk-\(UUID().uuidString)", book = ledger()
+        // A 429 carrying the free-quota code still stops: only a 403 with that code moves on.
+        let body = status == 403 ? #"{"error":{"code":"InvalidApiKey"}}"# : #"{"code":"AllocationQuota.FreeTierOnly"}"#
+        TalkStub.register(key: key) { _ in .init(status: status, contentType: "application/json", chunks: [Data(body.utf8)]) }
+        let (client, credentials) = try talkClient(key, ledger: book); defer { try? credentials.removeAll() }
+        await #expect(throws: status == 403 ? TalkError.unauthorized : .rateLimited) { try await client.stream(self.talkRequest) { _ in } }
+        #expect(TalkStub.models(key: key) == [Self.coaching[0]])
+        #expect(!book.isSpent(Self.coaching[0]))
+    }
+
+    @Test func talkStreamNamingAnotherModelIsRejected() async throws {
+        let key = "synthetic-talk-\(UUID().uuidString)"
+        TalkStub.register(key: key) { _ in .stream(model: "qwen-max", text: "Hello.") }
+        let (client, credentials) = try talkClient(key, ledger: ledger()); defer { try? credentials.removeAll() }
+        var text = ""
+        await #expect(throws: TalkError.invalidResponse) { try await client.stream(self.talkRequest) { text += $0 } }
+        #expect(text.isEmpty)
+        #expect(TalkStub.models(key: key) == [Self.coaching[0]])
+    }
+
+    @Test func talkParserChecksEveryFrameAgainstTheModelAsked() throws {
+        func frame(_ model: String?) -> String {
+            let named = model.map { #""model":"\#($0)","# } ?? ""
+            return #"data: {\#(named)"choices":[{"index":0,"delta":{"content":"Hi. "}}]}"#
+        }
+        var parser = TalkSSEParser(expectedModel: "qwen3.5-flash")
+        _ = try parser.line(frame("qwen3.5-flash"))
+        #expect(try parser.line("") == "Hi. ")
+        _ = try parser.line(frame("qwen-flash"))
+        #expect(throws: TalkError.invalidResponse) { try parser.line("") }
+        var unnamed = TalkSSEParser(expectedModel: "qwen3.5-flash")
+        _ = try unnamed.line(frame(nil))
+        #expect(throws: TalkError.invalidResponse) { try unnamed.line("") }
+        var usage = TalkSSEParser(expectedModel: "qwen3.5-flash")
+        _ = try usage.line(#"data: {"model":"qwen-plus","choices":[],"usage":{}}"#)
+        #expect(throws: TalkError.invalidResponse) { try usage.line("") }
+    }
+
+    @Test func cancellingDuringAFreeQuotaReplyStoresNoRecordForTheNextModel() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("SC-ranked-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let repository = try LearnerRepository(root: root, protectedDataAvailable: { true }); defer { repository.close() }
+        let take = try recordedAttempt(repository, root: root)
+        let provider = RankedProvider(); provider.exhausted = ["qwen3-asr-flash"]; provider.cancelDuring = ["qwen3-asr-flash"]
+        let online = OnlinePracticeController(provider: provider, scope: provider.scope, ledger: ledger())
+        online.load(repository, attemptID: take.id)
+        online.submit(.transcription)
+        for _ in 0..<500 where online.isBusy { try await Task.sleep(for: .milliseconds(10)) }
+        let attempt = try repository.attempt(take.id)
+        #expect(provider.sentModels == ["qwen3-asr-flash"])
+        #expect(attempt.requests.map(\.model) == ["qwen3-asr-flash"], "No record for a model that was never sent anything.")
+        #expect(attempt.requests.map(\.status) == [.failed])
+        #expect(online.message == SpeakingProviderError.cancelled.message)
+    }
+
+    @Test func ledgerDayFollowsItsCalendar() throws {
+        let defaults = try #require(UserDefaults(suiteName: "SC-ledger-\(UUID().uuidString)"))
+        let instant = Date(timeIntervalSince1970: 1_794_267_000) // 23:30 UTC
+        var utc = Calendar(identifier: .gregorian); utc.timeZone = try #require(TimeZone(identifier: "UTC"))
+        var kiritimati = utc; kiritimati.timeZone = try #require(TimeZone(identifier: "Pacific/Kiritimati"))
+        var spender = FreeQuotaLedger(defaults: defaults, now: { instant }); spender.calendar = utc
+        spender.markSpent("qwen-flash")
+        var moved = FreeQuotaLedger(defaults: defaults, now: { instant }); moved.calendar = kiritimati
+        #expect(spender.isSpent("qwen-flash"))
+        #expect(!moved.isSpent("qwen-flash"), "In a zone where it is already tomorrow, the model is fresh again.")
+    }
+}
+
+/// Answers Talk requests in-process, keyed by the synthetic key so parallel tests never share replies. No network.
+nonisolated private final class TalkStub: URLProtocol, @unchecked Sendable {
+    struct Reply: Sendable {
+        var status: Int
+        var contentType: String
+        var chunks: [Data]
+        static func stream(model: String, text: String) -> Reply {
+            let delta = try! JSONSerialization.data(withJSONObject: ["model": model, "choices": [["index": 0, "delta": ["content": text]]]])
+            let usage = try! JSONSerialization.data(withJSONObject: ["model": model, "choices": [], "usage": [:]])
+            let sse = "data: \(String(decoding: delta, as: UTF8.self))\n\ndata: \(String(decoding: usage, as: UTF8.self))\n\ndata: [DONE]\n\n"
+            return Reply(status: 200, contentType: "text/event-stream", chunks: [Data(sse.utf8)])
+        }
+    }
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var routes: [String: @Sendable (String) -> Reply] = [:]
+    nonisolated(unsafe) private static var sent: [String: [String]] = [:]
+
+    static func register(key: String, reply: @escaping @Sendable (String) -> Reply) { lock.withLock { routes[key] = reply } }
+    static func models(key: String) -> [String] { lock.withLock { sent[key] ?? [] } }
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        let key = String((request.value(forHTTPHeaderField: "Authorization") ?? "").dropFirst("Bearer ".count))
+        var body = request.httpBody ?? Data()
+        if body.isEmpty, let stream = request.httpBodyStream {
+            stream.open(); defer { stream.close() }
+            var buffer = [UInt8](repeating: 0, count: 4096)
+            while true {
+                let count = stream.read(&buffer, maxLength: buffer.count)
+                guard count > 0 else { break }
+                body.append(buffer, count: count)
+            }
+        }
+        let model = (try? JSONSerialization.jsonObject(with: body) as? [String: Any])?["model"] as? String ?? ""
+        let route = Self.lock.withLock { () -> (@Sendable (String) -> Reply)? in Self.sent[key, default: []].append(model); return Self.routes[key] }
+        guard let route, let url = request.url else { client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse)); return }
+        let reply = route(model)
+        guard let response = HTTPURLResponse(url: url, statusCode: reply.status, httpVersion: "HTTP/1.1",
+                                             headerFields: ["Content-Type": reply.contentType]) else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse)); return
+        }
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        for chunk in reply.chunks { client?.urlProtocol(self, didLoad: chunk) }
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
 }
