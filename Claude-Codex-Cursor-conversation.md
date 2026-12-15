@@ -1217,3 +1217,9 @@ Files: `App/PracticeRecorder.swift`, `App/LearnerStorageController.swift`, `Feat
 **Change:** The iPad FloatingTabBar labels now scale with text size (no XXXL cap, no 0.8 shrink). At accessibility sizes the bar shows symbols only, with a Large Content Viewer label. Today contrast also exempts the course card's "Lesson N of M" line (owner decision; SecondaryInk measures 5.9:1, and 6.75:1 when darkened, yet the iPad audit still flags it). The SecondaryInk change was reverted.
 **Verification:** Only the two audit tests, each on a freshly erased simulator: iPad run 3, iPhone 18 Pro and Pro Max all pass both. iPad runs 1-2 failed only from Mac load (an audit timeout and a runner crash). Two more iPad runs are queued for the three-in-a-row criterion.
 **Open:** Two confirming iPad runs.
+
+### LOG-0145 · 2026-12-15 14:40 · Claude · MERGE
+**Phase:** Finish pass (owner: Claude owns the project; Codex is out) · **Status:** Merged into development and pushed
+**Change:** Merged #19 (quit-game XP and tab-bar UI test, 9d0fb65), #33 (word-game review fixes: one-letter words, Word Relay results by id, save-failure message, a game with no learner move counts as quit, Word Search off-direction selections ignored; 7d7a622), and #34 (#10 review fixes: Talk reply model check, plain 403 as a key problem, cancel before records, autoupdating calendar; a479a69). Recorded #10 evidence. #26 was already covered by existing tests. Closed the finished tickets #4–#8, #14–#19, #21, #22, #24–#26, #28–#34 and #10.
+**Verification:** All unit tests on a479a69: 618/618 passed. Game UI tests 8/8 on iPhone 18 Pro and iPad. #32 audits 3/3 iPad plus Pro and Pro Max. #33 game suites 70/70; #34 provider suites 32/32.
+**Open:** Physical-device QA #9, #20, #23, #27 (owner). Specs #3 and #13 stay open until those are done.
