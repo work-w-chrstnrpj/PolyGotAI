@@ -163,6 +163,32 @@ struct WordSearchGameTests {
         #expect(game.misses == 0)
     }
 
+    @Test("word-games/33#AC4 (#33) a selection in a direction no word is placed in (up, left, up-left, down-left) is ignored, not a miss")
+    func issue33ac4BackwardDirectionsIgnored() throws {
+        let start = try game(seed: 9)
+        let c = { GridCell(row: $0, column: $1) }
+        let backwards: [[GridCell]] = [
+            [c(5, 3), c(4, 3), c(3, 3)], // up
+            [c(3, 5), c(3, 4), c(3, 3)], // left
+            [c(5, 5), c(4, 4), c(3, 3)], // up-left
+            [c(3, 5), c(4, 4), c(5, 3)], // down-left
+        ]
+        for cells in backwards {
+            var game = start
+            #expect(game.select(cells) == nil, "\(cells)")
+            #expect(game == start, "no state change")
+        }
+        for placement in start.grid.placements {
+            var game = start
+            #expect(game.select(Array(placement.cells.reversed())) == nil, "a placed word read backwards is ignored")
+            #expect(game.misses == 0)
+        }
+        #expect(WordSearchGrid.directions.count == 4)
+        for direction in WordSearchGrid.directions {
+            #expect(direction.column > 0 || (direction.row == 1 && direction.column == 0), "words read right, down or diagonally right")
+        }
+    }
+
     // MARK: AC3 finish and perfect
 
     @Test("word-games/24#AC3 finding every word finishes the game; no wrong selection is a perfect game")

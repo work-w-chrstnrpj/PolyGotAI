@@ -227,6 +227,58 @@ struct WordRelayGameTests {
         for word in ["xqzvbn", "elefantt", "", "two words", "abc1"] { #expect(!checker.isWord(word), "\(word)") }
     }
 
+    @Test("word-games/33#AC1 (#33) a one-letter word other than a or I is not a word")
+    func issue33ac1SingleLetters() throws {
+        let checker = SpellCheckWordChecker()
+        for word in ["a", "A", "i", "I"] { #expect(checker.isWord(word), "\(word)") }
+        for word in ["t", "T", "e", "x", "s", "o"] { #expect(!checker.isWord(word), "\(word)") }
+        var relay = try game(["apple"])
+        #expect(relay.play("e", at: at(1), checker: checker) == .ended(.notAWord("e")))
+    }
+
+    // MARK: #33 review fixes
+
+    @Test("word-games/33#AC2 (#33) results and the saved word ids list every word played, even a second bank word with the same lemma")
+    func issue33ac2DuplicateLemma() throws {
+        let apple = word("apple"), egg = word("egg"), goat1 = word("goat"), goat2 = word("goat", level: "A2")
+        let twoPacks = LexiconBank(groups: [
+            LexiconGroup(id: "a1.test", title: "Test", level: "A1", tagline: "", sources: [], words: [apple, egg, goat1]),
+            LexiconGroup(id: "a2.test", title: "Test 2", level: "A2", tagline: "", sources: [], words: [goat2]),
+        ])
+        var relay = try #require(WordRelayGame(coachWords: [apple, goat2], bank: twoPacks, startedAt: start))
+        relay.play("egg", at: at(1), checker: FakeChecker())
+        relay.coachPlays(at: at(2))
+        #expect(relay.chain.last?.wordID == "a2.test.goat", "the Coach plays the second copy")
+        relay.expire(at: at(30))
+        #expect(relay.results.map(\.wordID) == ["a1.test.apple", "a1.test.egg", "a2.test.goat"])
+        #expect(relay.wordIDs == ["a1.test.apple", "a1.test.egg", "a2.test.goat"])
+    }
+
+    @Test("word-games/33#AC4 (#33) a timeout before the learner adds a word is a quit: nothing is saved")
+    func issue33ac4IdleTimeoutIsQuit() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("RELAY-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let repo = try LearnerRepository(root: root, now: { start }, uptime: { 0 }, protectedDataAvailable: { true })
+        let epoch = try repo.learningDataEpoch()
+        var idle = try game(["apple"])
+        let expired = idle.expire(at: at(15))
+        #expect(expired)
+        #expect(idle.isFinished && !idle.hasLearnerMove)
+        #expect(try repo.finishGame(idle, id: UUID(), epoch: epoch) == nil, "an idle game is not saved")
+        var late = try game(["apple"])
+        late.play("egg", at: at(16), checker: FakeChecker(words: ["egg"]))
+        #expect(late.isFinished && !late.hasLearnerMove, "a word after time is up is no move")
+        #expect(try repo.gameLog().records.isEmpty)
+
+        var wrong = try game(["apple"])
+        wrong.play("dog", at: at(2), checker: FakeChecker(words: ["dog"]))
+        #expect(wrong.isFinished && wrong.hasLearnerMove, "a word that ends the game is a move")
+        let oneWord = try longGame(learnerTurns: 1)
+        #expect(oneWord.isFinished && oneWord.hasLearnerMove)
+        #expect(try repo.finishGame(oneWord, id: UUID(), epoch: epoch) != nil)
+        #expect(try repo.gameLog().tally(.wordRelay) == GameTally(finished: 1, perfect: 0))
+    }
+
     // MARK: AC6 saved and listed
 
     @Test("word-games/22#AC6 (#22) Word Relay is in the games list after Gaps")

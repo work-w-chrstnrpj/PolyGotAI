@@ -31,6 +31,9 @@ struct WordSearchGameView: View {
                 WordGameResultsView(game: .wordSearch, title: "\(game.score) of \(game.clues.count) found",
                                     detail: game.isPerfect ? "Perfect game." : nil, rows: game.results,
                                     storage: storage, bank: bank, onAgain: newGame)
+                    .safeAreaInset(edge: .top) {
+                        if let message { Text(message).foregroundStyle(Kit.error).padding(.horizontal, 20) }
+                    }
             } else if let game {
                 play(game)
             } else {

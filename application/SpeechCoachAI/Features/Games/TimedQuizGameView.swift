@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Timed Quiz (spec #13): 60 seconds to pick the word for each meaning from four choices, up to 30 words. Right or wrong
 /// shows at once on the chosen word, then the next meaning follows by itself. When time is up (or all 30 are answered)
-/// the game is saved through the game log and the shared results screen lists every word met. Leaving early saves
-/// nothing (ADR-0014).
+/// the game is saved through the game log and the shared results screen lists every word met. Leaving early, or time
+/// running out with no answer, saves nothing (ADR-0014, #33).
 struct TimedQuizGameView: View {
     var storage: LearnerStorageController
     var bank: LexiconBank
@@ -146,6 +146,7 @@ struct TimedQuizGameView: View {
     private func finish(_ finished: TimedQuizGame) {
         guard !showResults else { return }
         showResults = true
+        guard finished.hasLearnerMove else { return }
         do {
             guard let repository = storage.repository else { throw LearnerStorageError.unavailable }
             try repository.finishGame(finished, id: gameID, epoch: repository.learningDataEpoch())

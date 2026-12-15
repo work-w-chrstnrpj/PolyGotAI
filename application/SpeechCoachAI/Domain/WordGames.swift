@@ -73,9 +73,13 @@ protocol WordGameRules {
     var isPerfect: Bool { get }
     /// Every word met, in play order.
     var results: [WordGameResultRow] { get }
+    /// Whether the learner made any move. A finished game with no learner move counts as quit: nothing is saved
+    /// (owner decision 2026-12-15, #33). Games that only finish on a learner move keep the default `true`.
+    var hasLearnerMove: Bool { get }
 }
 
 extension WordGameRules {
+    var hasLearnerMove: Bool { true }
     var wordIDs: [String] { results.map(\.wordID) }
     var missed: [WordGameResultRow] { results.filter { !$0.correct } }
 }

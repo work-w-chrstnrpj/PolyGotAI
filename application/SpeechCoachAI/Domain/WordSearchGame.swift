@@ -92,8 +92,8 @@ struct WordSearchGrid: Equatable {
 }
 
 /// Word Search (spec #13): a letter grid (8×8 on iPhone, 10×10 on iPad) with 6–8 hidden words and their meanings as clues.
-/// A straight selection that spells a word forwards finds it. Finding every word finishes the game; a selection that spells
-/// no word is a miss, and a game with no miss is perfect. Never grades review cards (ADR-0014).
+/// A straight selection that spells a word forwards finds it. Finding every word finishes the game; a selection in a
+/// direction words are placed in that spells no word is a miss, and a game with no miss is perfect. Never grades review cards (ADR-0014).
 struct WordSearchGame: WordGameRules, Equatable {
     static let game = WordGame.wordSearch
     static let phoneSize = 8
@@ -169,11 +169,14 @@ struct WordSearchGame: WordGameRules, Equatable {
 
     /// Checks a selection of grid cells. It must be a straight line of at least two cells, read from its first cell.
     /// Spelling an unfound word forwards finds it; anything else straight is a miss. No move (nil) when the game is over,
-    /// the selection is shorter than two cells or not straight, or it spells a word already found.
+    /// the selection is shorter than two cells or not straight, it reads in a direction no word is placed in (up, left,
+    /// up-left or down-left: often a swipe meant to scroll, owner decision 2026-12-15, #33), or it spells a word already found.
     @discardableResult
     mutating func select(_ cells: [GridCell]) -> Outcome? {
         guard !isFinished, cells.count >= 2, let first = cells.first, let last = cells.last,
               grid.line(from: first, to: last) == cells else { return nil }
+        let step = (row: (last.row - first.row).signum(), column: (last.column - first.column).signum())
+        guard WordSearchGrid.directions.contains(where: { $0 == step }) else { return nil }
         let text = grid.text(along: cells)
         if let placement = grid.placements.first(where: { $0.text == text && !found.contains($0.id) }) {
             found.append(placement.id)

@@ -10,7 +10,8 @@ protocol WordChecker {
 /// letter of the one before; no word twice. The learner has 15 seconds a turn; the clock does not run on the Coach's turn.
 /// The Coach opens with the first word. A wrong first letter, a repeat, a word the checker rejects or running out of time
 /// ends the game; so does the Coach having no word left (the learner wins). Score: the chain length. Never grades review
-/// cards (ADR-0014). Time comes in with every move, so tests drive it with a fixed clock.
+/// cards (ADR-0014). Running out of time before the learner adds a word counts as quit (owner decision 2026-12-15, #33).
+/// Time comes in with every move, so tests drive it with a fixed clock.
 struct WordRelayGame: WordGameRules, Equatable {
     static let game = WordGame.wordRelay
     static let turnLength: TimeInterval = 15
@@ -55,12 +56,15 @@ struct WordRelayGame: WordGameRules, Equatable {
     private let coachWords: [LexiconWord]
     /// Every word-bank word by its lemma: these are always valid.
     private let bankWords: [String: LexiconWord]
+    /// Every word-bank and Coach word by id, for the results. Lemmas repeat across packs, ids don't (#33).
+    private let wordsByID: [String: LexiconWord]
 
     /// Starts a game: the Coach plays its first word and the learner's clock starts at `now`. Nil when the Coach has no word.
     init?(coachWords: [LexiconWord], bank: LexiconBank, startedAt now: Date) {
         self.coachWords = coachWords.filter(WordGame.wordRelay.canUse)
         bankWords = Dictionary(bank.words.filter(WordGame.wordRelay.canUse).map { (Self.key($0.lemma), $0) },
                                uniquingKeysWith: { first, _ in first })
+        wordsByID = Dictionary((bank.words + self.coachWords).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         guard let first = self.coachWords.first else { return nil }
         chain = [Link(word: Self.key(first.lemma), player: .coach, wordID: first.id)]
         turn = .learner
@@ -73,11 +77,16 @@ struct WordRelayGame: WordGameRules, Equatable {
     var learnerWon: Bool { if case .coachHasNoWord = ending { true } else { false } }
     var score: Int { chain.count }
     var isPerfect: Bool { isFinished && score >= Self.perfectLength }
+    /// The learner added a word, or played one that ended the game. A timeout with neither is a quit (#33).
+    var hasLearnerMove: Bool {
+        chain.contains { $0.player == .learner } || (ending != nil && ending != .timeUp)
+    }
 
-    /// Bank words in the chain, in play order. Words outside the bank have no meaning to show, so they are not listed.
+    /// Bank words in the chain, in play order, found by id. Words outside the bank have no meaning to show, so they are
+    /// not listed.
     var results: [WordGameResultRow] {
         chain.compactMap { link in
-            guard let id = link.wordID, let word = bankWords[link.word], word.id == id else { return nil }
+            guard let id = link.wordID, let word = wordsByID[id] else { return nil }
             return WordGameResultRow(wordID: id, lemma: word.lemma, meaning: word.meaning, correct: true)
         }
     }
