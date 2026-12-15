@@ -91,6 +91,20 @@ The bundled Lexicon JSON, in packs per CEFR rank plus field packs. Each word has
 **Daily Lexicon**:
 The word of the day on Today, drawn from C1 and C2 packs.
 
+**Word game**:
+One of seven Lexicon games played with word-bank words: Timed Quiz, Challenge, Hangman, Gaps, Word Relay, Word Search, Crossword. Found under **Games** in the Lexicon tab. Practice, not review: it never grades review cards. See ADR-0014.
+_Avoid_: mini-game, quiz (except the game named Timed Quiz), round (a round is a Lexicon training set)
+
+**Game record**:
+The saved result of one finished word game: game, date, score, perfect or not, word ids. A quit game leaves no record and earns no XP.
+_Avoid_: attempt (an attempt is a recording), activity
+
+**Perfect game**:
+A finished word game with no wrong answer or miss. Timed Quiz also needs at least 10 correct answers; Word Relay is perfect when the chain reaches 20 words before the learner misses a turn.
+
+**Word Relay chain**:
+The words in one Word Relay game, each starting with the last letter of the one before, played in turns with the Coach. The chain length is the score.
+
 **Lexicon in Action**:
 Words marked Easy return as in-context questions.
 

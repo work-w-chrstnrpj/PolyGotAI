@@ -15,7 +15,7 @@
 
 ## Learner document (in `StateRow`)
 
-`preferences` (coach, background, appearance, countdown, …) · `lessonJourneys` (per lesson and version: current activity, responses, drafts, completion) · `vocabularyEnrollments` · `vocabularyExposures` · `vocabularyRecalls` · `reviewCards` (FSRS-6) · `senseCredits` · `customTopics` · `openRecall` · `dailyChoice` · `confidenceNote` · `attemptFormats` · `reviewSettings` · `practiceGoal` · `speakingPracticeArchives` · `learningResources` · `generatedPractice` · `wordOfDay` · `rewards` (ledger) · **v2:** `passedJumpTests` (levels opened by a perfect jump test) · `lexicon` (active groups, daily word, Lexicon in Action waits). The document has hand-written `CodingKeys`: a new field must be added to the enum, `init(from:)` and `encode(to:)`, or it silently does not persist.
+`preferences` (coach, background, appearance, countdown, …) · `lessonJourneys` (per lesson and version: current activity, responses, drafts, completion) · `vocabularyEnrollments` · `vocabularyExposures` · `vocabularyRecalls` · `reviewCards` (FSRS-6) · `senseCredits` · `customTopics` · `openRecall` · `dailyChoice` · `confidenceNote` · `attemptFormats` · `reviewSettings` · `practiceGoal` · `speakingPracticeArchives` · `learningResources` · `generatedPractice` · `wordOfDay` · `rewards` (ledger) · **v2:** `passedJumpTests` (levels opened by a perfect jump test) · `lexicon` (active groups, daily word, Lexicon in Action waits) · `games` (word game log, ticket #14). The document has hand-written `CodingKeys`: a new field must be added to the enum, `init(from:)` and `encode(to:)`, or it silently does not persist.
 
 ## Rules
 
@@ -40,6 +40,15 @@ The existing lesson-journey JSON gains optional `readingPageIndex: Int?` and `re
 ## Practice time (2026-11-09, ticket #5)
 
 New optional learner-document field `practice: PracticeLog?` (decoded with `decodeIfPresent`; absent in older documents, which load with an empty log; no SwiftData migration, owner-approved). `PracticeLog.stretches` is a list of `PracticeStretch` (`start`, `seconds` of active time, `area` = `lesson` | `lexicon` | `lab`); only stretches of a minute or more are kept, and a stretch counts toward the day it started on. It sits beside, and never changes, screen time (`usage: UsageLog`). Erase all data clears it with the rest of the document.
+
+## Word games — game log (2026-12-11, ticket #14)
+
+New optional learner-document field `games: GameLog?` (decoded with `decodeIfPresent`; absent in older documents, which load with an empty log; no SwiftData migration, owner-approved 2026-12-11, ADR-0014). Types live in `Domain/WordGameLog.swift`:
+
+- `GameLog.records`: the newest 1,000 `GameRecord`s, oldest first (`id` UUID, `game` = `timedQuiz` | `challenge` | `hangman` | `gaps` | `wordRelay` | `wordSearch` | `crossword`, `date`, `score`, `perfect`, `wordIDs` = Lexicon word ids). Older records drop off; never rename a `WordGame` case. A stored record whose game this build doesn't know is skipped on load (its tally is kept), so the learner document still opens.
+- `GameLog.tallies`: lifetime `GameTally` (`finished`, `perfect`) keyed by the game's raw value. They keep counting after records drop off; badges read them.
+
+`LearnerRepository.finishGame(id:game:score:perfect:wordIDs:epoch:)` (`LearnerRepository+Games.swift`) checks the learner-data epoch, then saves the record, updates the tally and credits XP in **one write** (the same write evaluates awards). A record keeps each word id once, at most 100. `perfect` is stored only when the game's `minimumPerfectScore` is met (Timed Quiz 10, Word Relay 20, others 0). XP is one `exercise` reward transaction whose source and activity are `game/<id>` (history reason "Finished a word game"), so it is always full credit (10 XP, the same as one Lexicon training credit), with no perfect bonus and no repeat discount, and it counts toward practice days and the streak. It is paid once: finishing the same game id again changes nothing, even after its record has dropped out of the log. If the clock moved backward the game is saved without XP, like other clock problems. A quit game calls nothing. Games never read or write `reviewCards`, `vocabularyEnrollments` or `vocabularyRecalls` (ADR-0014). Erase all data clears the log with the rest of the document.
 
 ## Phase 15 — Lab videos and timed tests (2026-10-26)
 

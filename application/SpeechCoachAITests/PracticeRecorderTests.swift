@@ -99,4 +99,55 @@ struct PracticeRecorderTests {
         #expect(try repo.practiceLog().stretches == [stretch])
         #expect(Set(Mirror(reflecting: stretch).children.compactMap(\.label)) == ["start", "seconds", "area"])
     }
+    @Test("#28 AC1 AC3 a heartbeat while away over 30 s ends the stretch, and the return starts a new one on the same screen")
+    func issue28Ac1() {
+        for phase in [ScenePhase.inactive, .background] {
+            let c = Clock(), s = Sink(); let r = make(clock: c, sink: s)
+            r.areaChanged(.lesson); use(r, c, seconds: 60)
+            r.scenePhaseChanged(phase); c.advance(20); r.tick(); c.advance(15); r.tick()   // 35 s away, heartbeats running
+            #expect(s.saved.count == 1 && s.saved[0].seconds == 60)
+            c.advance(5); r.scenePhaseChanged(.active)
+            #expect(r.openArea == .lesson, "the screen is still open, so a new stretch starts")
+            use(r, c, seconds: 90); r.areaChanged(nil)
+            #expect(s.saved.count == 2 && s.saved[1].area == .lesson && s.saved[1].seconds == 90)
+        }
+    }
+
+    @Test("#28 AC2 away 30 s or less with a heartbeat in between keeps one stretch")
+    func issue28Ac2() {
+        let c = Clock(), s = Sink(); let r = make(clock: c, sink: s)
+        r.areaChanged(.lexicon); use(r, c, seconds: 60)
+        r.scenePhaseChanged(.inactive); c.advance(15); r.tick(); c.advance(15); r.tick(); r.scenePhaseChanged(.active)
+        use(r, c, seconds: 60); r.areaChanged(nil)
+        #expect(s.saved.count == 1 && s.saved[0].seconds == 120)
+    }
+
+    @Test("#29 AC1 AC2 AC4 a presented screen's area wins over the marker and is released on close")
+    func issue29() {
+        let c = Clock(), s = Sink(); let r = make(clock: c, sink: s)
+        r.presentedAreaChanged(.lesson)                  // recording opened with no lesson underneath
+        #expect(r.openArea == .lesson)
+        use(r, c, seconds: 60); r.presentedAreaChanged(nil)
+        #expect(r.openArea == nil && s.saved.map(\.area) == [.lesson])
+
+        let c2 = Clock(), s2 = Sink(); let r2 = make(clock: c2, sink: s2)
+        r2.areaChanged(.lab)                             // a Lab screen underneath
+        r2.presentedAreaChanged(.lesson)
+        #expect(r2.openArea == .lesson)
+        r2.areaChanged(.lexicon)                         // marker changes under the sheet: the sheet still wins
+        #expect(r2.openArea == .lesson)
+        r2.presentedAreaChanged(nil)
+        #expect(r2.openArea == .lexicon, "closing returns to the screen underneath")
+    }
+
+    @Test("#30 AC1 AC2 AC3 fixture runs keep practice state in isolated defaults; normal launches use standard defaults")
+    func issue30() {
+        #expect(LearnerStorageController.practiceDefaults(fixtureID: nil) === UserDefaults.standard)
+        let id = UUID()
+        let fixture = LearnerStorageController.practiceDefaults(fixtureID: id)
+        #expect(fixture !== UserDefaults.standard)
+        fixture.set(1, forKey: "practice.probe")
+        #expect(UserDefaults.standard.object(forKey: "practice.probe") == nil)
+        fixture.removePersistentDomain(forName: "SpeakingUITest-" + id.uuidString)
+    }
 }

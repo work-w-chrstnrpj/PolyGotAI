@@ -32,12 +32,22 @@ struct AwardFamily: Codable, Equatable, Identifiable {
         return rows
     }()
 
-    /// Whether the badge appears in lists: hidden never, legacy only when earned.
-    func isShown(in ledger: RewardLedger) -> Bool {
-        switch visibility {
+    /// Whether the badge appears in lists: hidden never, legacy only when earned. A word game badge also needs
+    /// its games in the Lexicon games list (`AwardEvaluator.gameBadgeRequirement`), even once earned.
+    func isShown(in ledger: RewardLedger, listedGames: Set<WordGame> = Set(WordGame.listed)) -> Bool {
+        if let requirement = AwardEvaluator.gameBadgeRequirement(id), !requirement.isMet(listed: listedGames) { return false }
+        return switch visibility {
         case "hidden": false
         case "legacy": ledger.awards.contains { $0.family == id }
         default: true
+        }
+    }
+    /// Earned awards with their catalog family, in the given order, leaving out badges that are not shown.
+    static func shownAwards(_ awards: [RewardAward], in ledger: RewardLedger,
+                            listedGames: Set<WordGame> = Set(WordGame.listed)) -> [(family: Self, award: RewardAward)] {
+        awards.compactMap { award in
+            guard let family = catalog.first(where: { $0.id == award.family }), family.isShown(in: ledger, listedGames: listedGames) else { return nil }
+            return (family, award)
         }
     }
     static func supports(lessonID: String, version: String) -> Bool {

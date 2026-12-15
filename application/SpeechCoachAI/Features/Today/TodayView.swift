@@ -135,6 +135,7 @@ private struct CoachLessonRow: View {
 /// One full-width card (Phase 12): level and XP bar on top, then the streak and a number chosen by the screen. Opens badges.
 struct PracticeStatsRow: View {
     @Environment(\.kitTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var textSize
     var storage: LearnerStorageController
     var ledger: RewardLedger
     var thirdTitle: String
@@ -148,18 +149,23 @@ struct PracticeStatsRow: View {
                 HStack(spacing: Kit.Space.m) {
                     LevelMedallion(level: level.level)
                     VStack(alignment: .leading, spacing: Kit.Space.s) {
-                        ViewThatFits(in: .horizontal) {
-                            HStack(alignment: .firstTextBaseline) { levelTitle(level); Spacer(); toGo(level) }
-                            VStack(alignment: .leading, spacing: Kit.Space.xs) { levelTitle(level); toGo(level) }
+                        // One layout chosen by text size, so the title stays the same view as it grows (ViewThatFits swaps in a copy).
+                        let titleLayout = textSize >= .xxLarge
+                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Kit.Space.xs))
+                            : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+                        titleLayout {
+                            levelTitle(level)
+                            if textSize < .xxLarge { Spacer(minLength: Kit.Space.s) }
+                            toGo(level)
                         }
                         KitProgressBar(value: level.fraction)
                     }
                 }
                 Divider().overlay(Kit.ink.opacity(0.04))
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: Kit.Space.xl) { stats(streak: streak) }
-                    VStack(alignment: .leading, spacing: Kit.Space.s) { stats(streak: streak) }
-                }
+                let statsLayout = textSize >= .xxLarge
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: Kit.Space.s))
+                    : AnyLayout(HStackLayout(spacing: Kit.Space.xl))
+                statsLayout { stats(streak: streak) }
             }
             .padding(Kit.Space.l)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -202,8 +208,7 @@ struct RecentBadges: View {
     var limit = 3
 
     var body: some View {
-        let recent = ledger.awards.sorted { $0.earnedAt > $1.earnedAt }
-            .compactMap { award in AwardFamily.catalog.first { $0.id == award.family } }
+        let recent = AwardFamily.shownAwards(ledger.awards.sorted { $0.earnedAt > $1.earnedAt }, in: ledger).map(\.family)
         let unique = recent.reduce(into: [AwardFamily]()) { list, family in if !list.contains(family) { list.append(family) } }
         if !unique.isEmpty {
             VStack(alignment: .leading, spacing: Kit.Space.m) {

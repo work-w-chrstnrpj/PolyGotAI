@@ -218,18 +218,23 @@ struct SpeechLabContent: View {
 /// selected tab), centred and no wider than a phone-sized bar.
 private struct FloatingTabBar: View {
     @Binding var selection: AppDestination
+    @Environment(\.dynamicTypeSize) private var textSize
+    @ScaledMetric(relativeTo: .caption2) private var symbolSize = 22.0
 
     var body: some View {
         HStack(spacing: 2) {
             ForEach(AppDestination.allCases) { item in
                 let selected = selection == item
                 Button { selection = item } label: {
+                    // Labels scale with text size. At accessibility sizes they no longer fit five across, so the bar shows
+                    // symbols only and a long press shows the large label (the Large Content Viewer, as the system bar does).
                     VStack(spacing: 3) {
                         Image(systemName: item.symbol).symbolVariant(selected ? .fill : .none)
-                            .font(.system(size: 22)).frame(height: 26)
-                        Text(item.title).font(.caption2.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8)
+                            .font(.system(size: min(symbolSize, 30))).frame(height: min(symbolSize, 30) + 4)
+                        if !textSize.isAccessibilitySize {
+                            Text(item.title).font(.caption2.weight(.medium)).lineLimit(1)
+                        }
                     }
-                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .foregroundStyle(selected ? Kit.accent : Kit.ink)
                     .frame(maxWidth: .infinity, minHeight: 56)
                     .background(selected ? Kit.accent.opacity(0.16) : Color.clear, in: Capsule())
@@ -237,6 +242,7 @@ private struct FloatingTabBar: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(item.title)
+                .accessibilityShowsLargeContentViewer { Label(item.title, systemImage: item.symbol) }
                 .accessibilityIdentifier("navigation.\(item.rawValue)")
                 .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
             }

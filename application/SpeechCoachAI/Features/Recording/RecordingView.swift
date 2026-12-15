@@ -69,7 +69,10 @@ struct RecordingView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) { reviewDecisionBar }
             .background(Kit.canvas(storage.preferences.background)).foregroundStyle(Kit.ink)
             .navigationTitle("Record & review").navigationBarTitleDisplayMode(.inline)
-            .practiceScreen(area: .lab)
+            // Always presented in a sheet or cover, where a `.practiceScreen` marker cannot reach the shell, so it reports
+            // its area directly. Every recording opens from a lesson, so it counts as Lesson (ticket #29).
+            .onAppear { storage.practice.presentedAreaChanged(.lesson) }
+            .onDisappear { storage.practice.presentedAreaChanged(nil) }
             .toolbar { ToolbarItem(placement: .cancellationAction) {
                 Button(recording.phase == .finished ? "Done" : "Close") {
                     if recording.phase == .finished || (recording.candidate == nil && recording.accepted == nil && recording.phase == .ready) { dismiss() }

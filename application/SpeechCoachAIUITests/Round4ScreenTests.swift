@@ -76,7 +76,13 @@ final class Round4ScreenTests: XCTestCase {
         let gavel = app.descendants(matching: .any)["specialized.word.gavel"].firstMatch
         if !gavel.waitForExistence(timeout: 10) { XCTFail(app.debugDescription) }
         XCTAssertFalse(app.buttons["specialized.save"].isEnabled)
-        tap(app, gavel)
+        // Tap the switch itself (its trailing edge), not the middle of the word's text, and check it turned on.
+        for _ in 0..<3 where (gavel.value as? String) != "1" {
+            if !gavel.isHittable { app.swipeUp() }
+            gavel.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+            _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: gavel)], timeout: 2)
+        }
+        XCTAssertEqual(gavel.value as? String, "1", "gavel is chosen")
         tap(app, app.buttons["specialized.save"])
         XCTAssertTrue(app.staticTexts["specialized.saved"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["specialized.saved"].label, "Added 1 word.")

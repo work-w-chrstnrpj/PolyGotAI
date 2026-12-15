@@ -27,6 +27,7 @@ struct LexiconHome: View {
             if loaded, state.trainingGroups(in: bank, startLevel: startLevel).flatMap(\.words).count >= LexiconPracticeBuilder.minimumWords {
                 enricherRow
             }
+            gamesRow
             trainingPacks
             yourPacks
             savedWordsRow
@@ -91,6 +92,14 @@ struct LexiconHome: View {
                 KitContentRow(symbol: "sparkles", title: "Vocabulary Enricher", detail: "Any word from your packs", showsChevron: true)
             }
         }.buttonStyle(.kitCard).accessibilityIdentifier("lexicon.enricher")
+    }
+
+    private var gamesRow: some View {
+        NavigationLink { WordGamesView(storage: storage, bank: bank) } label: {
+            KitCard {
+                KitContentRow(symbol: "gamecontroller", title: "Games", detail: "Play with your words", showsChevron: true)
+            }
+        }.buttonStyle(.kitCard).accessibilityIdentifier("lexicon.games")
     }
 
     // MARK: Packs

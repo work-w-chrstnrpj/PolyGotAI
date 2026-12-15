@@ -14,6 +14,7 @@ struct SpecializedLexiconView: View {
     @State private var chosen: Set<String> = []
     @State private var saved: Int?
     @State private var privacy = false
+    @FocusState private var typingTopic: Bool
     @Environment(\.scenePhase) private var scenePhase
 
     init(storage: LearnerStorageController, bank: LexiconBank = LexiconBankLoader.bundled, pack: CustomVocabularyTopic? = nil,
@@ -28,6 +29,7 @@ struct SpecializedLexiconView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 TextField("Topic", text: $topic).textFieldStyle(KitFieldStyle()).accessibilityIdentifier("specialized.topic").dictation($topic)
+                    .focused($typingTopic)
                 Picker("Rank", selection: $level) {
                     ForEach(LevelGate.levels, id: \.self) { Text($0).tag($0) }
                 }.accessibilityIdentifier("specialized.level")
@@ -39,13 +41,14 @@ struct SpecializedLexiconView: View {
                     ProgressView("Writing words").accessibilityIdentifier("specialized.loading")
                     Button("Cancel") { controller.cancel() }.accessibilityIdentifier("specialized.cancel")
                 } else {
-                    Button("Write words") { generate() }.buttonStyle(KitPrimaryButtonStyle())
+                    Button("Write words") { typingTopic = false; generate() }.buttonStyle(KitPrimaryButtonStyle())
                         .disabled(!request.isValid).accessibilityIdentifier("specialized.generate")
                 }
                 if let message = controller.message { Text(message).foregroundStyle(Kit.error).accessibilityIdentifier("specialized.error") }
                 if let result = controller.result { resultSection(result) }
             }.padding(20)
         }
+        .scrollDismissesKeyboard(.interactively)
         .background(Kit.canvas(storage.preferences.background))
         .navigationTitle(pack == nil ? "Specialized words" : "Fill with AI").navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $privacy) {
