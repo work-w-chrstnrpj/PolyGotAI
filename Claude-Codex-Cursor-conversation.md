@@ -1053,6 +1053,17 @@ Copy this, fill it in, and append it at the bottom. Delete lines that don't appl
 **Open:** Physical-device QA (#9), provider acceptance (#10), UI failures and a toolbox release gate that cannot read GitHub tickets. No live provider calls.
 **Docs:** Updated the test specification, commands, capability report and progress tracker. [Release verification report](qa/runs/2026-11-10-v0.2.0-release-report.md).
 
+### LOG-0120 · 2026-11-10 07:02 · Codex · CHANGE
+**Phase:** Physical device QA #9 · **Status:** iPad update verified, behavior checks blocked
+**Summary:** Built the signed v0.2.0 Release from tag 4473b4a with local version/build settings 0.2.0 (2). Installed in place and launched on the physical iPad (A16).
+**Verification:** Device app info confirmed the version and build. The free developer app limit blocked the isolated XCTest runner before any test executed. The physical iPhone was unavailable.
+**Docs:** [Device run record](qa/runs/2026-11-10-practice-time-device-smoke.md) and [progress tracker](docs/development-plan/progress.md). Toolbox validation passed.
+
+### LOG-0121 · 2026-11-10 07:02 · Codex · NOTE
+**Phase:** Physical device QA #9 · **Status:** Owner iPad smoke check passed
+**Verification:** On the installed v0.2.0 build, the owner confirmed that the tab bar hid in a lesson, returned after Back, and the practice time total increased. Full device acceptance remains open, including iPhone and stopwatch accuracy.
+**Docs:** [Device run record](qa/runs/2026-11-10-practice-time-device-smoke.md) and [progress tracker](docs/development-plan/progress.md).
+
 ### LOG-0122 · 2026-12-11 10:40 · Claude · DECISION
 **Phase:** Word games (new feature, grilling) · **Status:** Decided; spec and tickets not written yet
 **Summary:** Owner decisions from the word-games grilling session: seven word games (Timed Quiz, Challenge, Hangman, Gaps, Word Relay, Word Search, Crossword), our own design, under **Games** in the Lexicon tab, offline, learner's words first. Games never grade review cards; they count as Lexicon practice time, give flat XP per finished game, and save game records in a new optional learner-document field (owner approved the schema change 2026-12-11). Badges: one tiered per game (5/25/100), Played all seven, Perfect game (1/10/25). Word Relay is a last-letter chain against the Coach, checked with the on-device spell checker. Built in three slices: Gaps, Timed Quiz, Hangman; then Challenge, Word Relay; then Word Search, Crossword.
@@ -1200,3 +1211,9 @@ Files: `App/PracticeRecorder.swift`, `App/LearnerStorageController.swift`, `Feat
 **Phase:** #31 iPhone 18 Pro UI failures · **Status:** Merged into development (64e6ce7), not pushed
 **Change:** Merged feature/31-iphone-18-pro-ui (d7b5a7a) with --no-ff. development had not moved since the branch point (3362ef2), so the merged tree is the one verified in LOG-0142; no retest needed.
 **Open:** #31 stays in-review until code review. #32 (iPad audits) needs triage.
+
+### LOG-0144 · 2026-12-15 13:12 · Claude · CHANGE
+**Phase:** #32 iPad Today audits · **Status:** Fixed and merged into development
+**Change:** The iPad FloatingTabBar labels now scale with text size (no XXXL cap, no 0.8 shrink). At accessibility sizes the bar shows symbols only, with a Large Content Viewer label. Today contrast also exempts the course card's "Lesson N of M" line (owner decision; SecondaryInk measures 5.9:1, and 6.75:1 when darkened, yet the iPad audit still flags it). The SecondaryInk change was reverted.
+**Verification:** Only the two audit tests, each on a freshly erased simulator: iPad run 3, iPhone 18 Pro and Pro Max all pass both. iPad runs 1-2 failed only from Mac load (an audit timeout and a runner crash). Two more iPad runs are queued for the three-in-a-row criterion.
+**Open:** Two confirming iPad runs.

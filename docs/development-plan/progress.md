@@ -232,3 +232,7 @@ Branches are now `development` (work) and `main` (releases). Merging a `developm
 ## v0.2.0 release candidate — 2026-11-10
 
 Practice time, tab-bar handling and ranked provider fallback are in the release candidate. The iPhone practice UI checks passed. The broader verification recorded five UI failures, and physical-device acceptance remains open. See the [release verification report](../../qa/runs/2026-11-10-v0.2.0-release-report.md) and [release ticket #11](https://github.com/work-w-chrstnrpj/PolyGotAI/issues/11).
+
+## v0.2.0 physical-device check — 2026-11-10
+
+Installed and launched v0.2.0 (build 2) in place on the physical iPad (A16). iPadOS rejected the isolated XCTest runner because all free developer app slots were occupied. The owner confirmed the iPad lesson hid and restored the tab bar and that the practice total increased. The iPhone was unavailable. Full device acceptance remains open in [#9](https://github.com/work-w-chrstnrpj/PolyGotAI/issues/9). [Run record](../../qa/runs/2026-11-10-practice-time-device-smoke.md)
