@@ -3,6 +3,7 @@ import Foundation
 /// Timed Quiz (spec #13): 60 seconds to match meanings to words. Each item shows one meaning and four word choices, one
 /// of them right. Up to 30 words. The score is the number of right answers; perfect needs no wrong answer and at least
 /// `WordGame.minimumPerfectScore` right. Never grades review cards (ADR-0014).
+/// Time up with no answer counts as quit (owner decision 2026-12-15, #33).
 /// Every move takes the time since the game started, so the screen passes a live clock and tests pass any time.
 struct TimedQuizGame: WordGameRules, Equatable {
     static let game = WordGame.timedQuiz
@@ -54,6 +55,8 @@ struct TimedQuizGame: WordGameRules, Equatable {
     var lastOutcome: Outcome? { position < outcomes.count ? outcomes[position] : nil }
     var isFinished: Bool { isTimeUp || outcomes.count == items.count }
     var score: Int { outcomes.filter { $0 == .right }.count }
+    /// Time up with no answer is a quit: nothing is saved (#33).
+    var hasLearnerMove: Bool { !outcomes.isEmpty }
     var isPerfect: Bool { isFinished && !outcomes.contains(.wrong) && score >= Self.game.minimumPerfectScore }
 
     /// Only the words answered: the one on screen when time ran out was not met.

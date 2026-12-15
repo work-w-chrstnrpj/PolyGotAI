@@ -225,6 +225,26 @@ struct TimedQuizGameTests {
         #expect(try repo.document().reviewCards.isEmpty, "games never grade review cards")
     }
 
+    @Test("word-games/33#AC4 (#33) time up with no answer is a quit: nothing is saved; one answer counts")
+    func issue33ac4IdleTimeUpIsQuit() throws {
+        let (repo, root) = try repository()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let epoch = try repo.learningDataEpoch()
+        var idle = try game()
+        #expect(!idle.hasLearnerMove)
+        idle.tick(at: .seconds(60))
+        #expect(idle.isFinished && !idle.hasLearnerMove)
+        #expect(try repo.finishGame(idle, id: UUID(), epoch: epoch) == nil, "an idle game is not saved")
+        #expect(try repo.gameLog().records.isEmpty)
+
+        var one = try game()
+        one.answer(try wrongChoice(one.current!), at: .seconds(5))
+        #expect(one.hasLearnerMove, "a wrong answer is a move")
+        one.tick(at: .seconds(60))
+        #expect(try repo.finishGame(one, id: UUID(), epoch: epoch) != nil)
+        #expect(try repo.gameLog().tally(.timedQuiz) == GameTally(finished: 1, perfect: 0))
+    }
+
     @Test("word-games/16#AC4 (#16) the results list every word met with its meaning and mark the misses")
     func ac4Results() throws {
         var quiz = try game()

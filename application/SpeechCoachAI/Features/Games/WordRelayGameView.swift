@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Word Relay (spec #13): the Coach plays a word, the learner types or dictates one that starts with its last letter, and so
 /// on. 15 seconds a turn; the clock stops while the Coach plays. The game ends on a miss or when the Coach runs out of words,
-/// then the results screen shows the chain length and why it ended. Finishing saves a game record; leaving early saves
-/// nothing (ADR-0014).
+/// then the results screen shows the chain length and why it ended. Finishing saves a game record; leaving early, or running
+/// out of time before adding a word, saves nothing (ADR-0014, #33).
 struct WordRelayGameView: View {
     var storage: LearnerStorageController
     var bank: LexiconBank
@@ -29,6 +29,9 @@ struct WordRelayGameView: View {
                 WordGameResultsView(game: .wordRelay, title: "Chain of \(game.score)",
                                     detail: (game.isPerfect ? "Perfect game. " : "") + (game.ending?.reason ?? ""),
                                     rows: game.results, storage: storage, bank: bank, onAgain: newGame)
+                    .safeAreaInset(edge: .top) {
+                        if let message { Text(message).foregroundStyle(Kit.error).padding(.horizontal, 20) }
+                    }
             } else if let game {
                 play(game)
             } else {
@@ -143,6 +146,7 @@ struct WordRelayGameView: View {
 
     private func finish(_ finished: WordRelayGame) {
         typing = false
+        guard finished.hasLearnerMove else { return }
         do {
             guard let repository = storage.repository else { throw LearnerStorageError.unavailable }
             try repository.finishGame(finished, id: gameID, epoch: repository.learningDataEpoch())

@@ -32,10 +32,11 @@ extension LearnerRepository {
         return record
     }
 
-    /// Saves a game the learner finished. A quit (unfinished) game saves nothing and returns nil.
+    /// Saves a game the learner finished. A quit game (unfinished, or finished with no learner move) saves nothing and
+    /// returns nil.
     @discardableResult
     func finishGame<Rules: WordGameRules>(_ rules: Rules, id: UUID, epoch: UUID) throws -> GameRecord? {
-        guard rules.isFinished else { return nil }
+        guard rules.isFinished, rules.hasLearnerMove else { return nil }
         return try finishGame(id: id, game: Rules.game, score: rules.score, perfect: rules.isPerfect, wordIDs: rules.wordIDs, epoch: epoch)
     }
 
