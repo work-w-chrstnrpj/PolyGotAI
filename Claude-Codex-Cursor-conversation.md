@@ -1195,3 +1195,8 @@ Files: `App/PracticeRecorder.swift`, `App/LearnerStorageController.swift`, `Feat
 **Change:** App: Today level and streak rows use one AnyLayout by text size instead of ViewThatFits; Specialized words dismisses the keyboard on Write words and on scroll. Tests: A1 answers the microphone alert directly; background style tap retries until selected; specialized word taps the switch and checks it is on; Today audits drag the first card below the bar; Today contrast exempts only the Start button and level badge (owner decision; measured 4.95:1 and 6.27:1).
 **Verification:** Only the five tests, each on a freshly erased simulator: iPhone 18 Pro 5/5 three runs in a row; iPhone 18 Pro Max 5/5; iPad (A16) 3/5. The iPad larger-text (system tab bar "Lab") and contrast ("Lesson 1 of 12", measured 5.9:1) failures also fail on development 3362ef2.
 **Open:** iPad audit failures filed as #32 (needs triage).
+
+### LOG-0143 · 2026-12-15 11:37 · Claude · MERGE
+**Phase:** #31 iPhone 18 Pro UI failures · **Status:** Merged into development (64e6ce7), not pushed
+**Change:** Merged feature/31-iphone-18-pro-ui (d7b5a7a) with --no-ff. development had not moved since the branch point (3362ef2), so the merged tree is the one verified in LOG-0142; no retest needed.
+**Open:** #31 stays in-review until code review. #32 (iPad audits) needs triage.
