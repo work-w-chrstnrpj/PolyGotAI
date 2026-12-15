@@ -13,21 +13,21 @@ import Testing
         #expect(buffer.finish().isEmpty)
     }
     @Test func sseCommentsUsageAndTermination() throws {
-        var parser = TalkSSEParser()
+        var parser = TalkSSEParser(expectedModel: "qwen-flash")
         #expect(try parser.line(": keepalive") == nil)
-        #expect(try parser.line("data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hi. \"}}]}") == nil)
+        #expect(try parser.line("data: {\"model\":\"qwen-flash\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hi. \"}}]}") == nil)
         #expect(try parser.line("") == "Hi. ")
-        _ = try parser.line("data: {\"choices\":[],\"usage\":{}}")
+        _ = try parser.line("data: {\"model\":\"qwen-flash\",\"choices\":[],\"usage\":{}}")
         #expect(try parser.line("") == nil)
         _ = try parser.line("data: [DONE]"); _ = try parser.line("")
         #expect(parser.done)
         #expect(try parser.line("data: bad") == nil)
     }
     @Test func malformedSSEFailsClosed() throws {
-        var parser = TalkSSEParser()
+        var parser = TalkSSEParser(expectedModel: "qwen-flash")
         _ = try parser.line("data: {\"error\":{\"message\":\"private provider details\"}}")
         #expect(throws: (any Error).self) { try parser.line("") }
-        var oversized = TalkSSEParser()
+        var oversized = TalkSSEParser(expectedModel: "qwen-flash")
         #expect(throws: TalkError.invalidResponse) { try oversized.line("data: " + String(repeating: "x", count: 65537)) }
     }
     @Test func requestBoundsHistoryAndUsesStreaming() throws {
@@ -43,7 +43,8 @@ import Testing
     }
     @Test func statusAndVoiceValidation() {
         #expect(TalkError.status(401) == .unauthorized)
-        #expect(TalkError.status(403) == .quota)
+        #expect(TalkError.status(403) == .unauthorized)
+        #expect(TalkError.status(402) == .quota)
         #expect(TalkError.status(429) == .rateLimited)
         #expect(TalkError.status(200) == nil)
         #expect(VoiceSettings(rate: .nan).safeRate == 1)

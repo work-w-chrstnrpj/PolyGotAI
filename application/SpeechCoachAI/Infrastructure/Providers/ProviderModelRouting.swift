@@ -22,7 +22,8 @@ struct FreeQuotaLedger {
 
     let defaults: UserDefaults
     let now: () -> Date
-    var calendar = Calendar.current
+    /// Follows the device's time zone even after it changes while the app runs; tests inject a fixed calendar.
+    var calendar = Calendar.autoupdatingCurrent
 
     private var today: String {
         let parts = calendar.dateComponents([.year, .month, .day], from: now())
