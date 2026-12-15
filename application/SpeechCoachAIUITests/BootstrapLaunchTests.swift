@@ -66,6 +66,7 @@ final class BootstrapLaunchTests: XCTestCase {
         // Audit the stable viewport, then exercise very large, scrollable content separately.
         // Collapse the native large title before the scan so its transition is not audited.
         app.swipeUp()
+        settleRowsBelowBar(app)
         try auditVisibleContent(app, types: [.dynamicType, .hitRegion, .sufficientElementDescription])
         app.terminate()
         app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
@@ -140,7 +141,18 @@ final class BootstrapLaunchTests: XCTestCase {
         let app = XCUIApplication(); app.launch()
         XCTAssertTrue(app.buttons["settings.open"].firstMatch.waitForExistence(timeout: 10))
         app.swipeUp()
-        try auditVisibleContent(app, types: [.contrast])
+        settleRowsBelowBar(app)
+        try auditVisibleContent(app, types: [.contrast], exempt: { element in
+            // Owner decision 2026-12-15 (#31): exempt only these two. Both are white on the solid accent, measured
+            // 4.95:1 at the lightest sheen band and 6.27:1 under the label (WCAG AA needs 4.5:1), yet the iOS 27 audit
+            // flags them on a freshly erased simulator. Recheck if the accent, sheen or badge changes.
+            let card = app.descendants(matching: .any)["rewards.open"].firstMatch
+            let isStart = element.identifier == "today.lesson"
+            let isLevelBadge = card.exists && card.frame.contains(element.frame)
+                && element.frame.width < 90 && element.frame.maxX < card.frame.minX + 120
+            if isStart || isLevelBadge { print("AUDIT_EXEMPT_ACCENT", element.identifier, element.label, element.frame) }
+            return isStart || isLevelBadge
+        })
     }
 
     @MainActor
@@ -227,9 +239,12 @@ final class BootstrapLaunchTests: XCTestCase {
     }
 
     @MainActor
-    private func auditVisibleContent(_ app: XCUIApplication, types: XCUIAccessibilityAuditType) throws {
+    private func auditVisibleContent(_ app: XCUIApplication, types: XCUIAccessibilityAuditType,
+                                     exempt: @escaping (XCUIElement) -> Bool = { _ in false }) throws {
         try app.performAccessibilityAudit(for: types) { issue in
             guard let element = issue.element else { return false }
+            print("AUDIT_ISSUE", issue.auditType.rawValue, element.identifier, element.label, element.frame)
+            if issue.auditType == .contrast, exempt(element) { return true }
             // iOS 27 also scans rows scrolled up behind the navigation bar. A row that ends at or above the bar's
             // lower edge shows no pixel to the learner; a row that reaches below the bar is still audited.
             let bar = app.navigationBars.firstMatch
@@ -264,7 +279,34 @@ final class BootstrapLaunchTests: XCTestCase {
         for _ in 0..<8 where !button.exists || !button.isHittable { app.swipeDown() }
         for _ in 0..<8 where !button.exists || !button.isHittable { app.swipeUp() }
         XCTAssertTrue(button.waitForExistence(timeout: 3) && button.isHittable, id)
-        button.tap()
+        // A tap that lands while the list is still coasting from a swipe only stops the scroll; retry until selected.
+        for _ in 0..<3 where !button.isSelected {
+            button.tap()
+            _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: button)], timeout: 2)
+        }
+        XCTAssertTrue(button.isSelected, "\(id) is previewed")
+    }
+
+    /// A fresh simulator asks for the microphone. The interruption monitor only runs on the next app interaction,
+    /// and here the test just waits, so answer the system alert directly.
+    @MainActor
+    private func allowMicrophoneIfAsked() {
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+        if allow.waitForExistence(timeout: 3) { allow.tap() }
+    }
+
+    /// On shorter screens the swipe can stop with a card half under the blurred bar, and the audit then measures the blur.
+    /// Drag slowly (no coasting) so the first card sits fully below the bar; the large title stays collapsed.
+    @MainActor
+    private func settleRowsBelowBar(_ app: XCUIApplication) {
+        let bar = app.navigationBars.firstMatch
+        let card = app.descendants(matching: .any)["rewards.open"].firstMatch
+        guard bar.exists, card.exists else { return }
+        let overlap = bar.frame.maxY - card.frame.minY
+        guard overlap > 0, card.frame.maxY > bar.frame.maxY else { return }
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let end = start.withOffset(CGVector(dx: 0, dy: overlap + 8))
+        start.press(forDuration: 0.2, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
     }
 
     /// The saved-background caption sits below the preview. On iPad it is outside the first viewport, and iPadOS 27 may not publish its identifier until it is on screen.
@@ -414,6 +456,7 @@ final class BootstrapLaunchTests: XCTestCase {
         tapFrontmostButton(app, "lesson.speak")
         XCTAssertTrue(app.descendants(matching: .any)["recording.lessonContext"].firstMatch.waitForExistence(timeout: 5))
         app.buttons["recording.start"].tap()
+        allowMicrophoneIfAsked()
         XCTAssertTrue(app.buttons["recording.stop"].waitForExistence(timeout: 10))
         let elapsed = app.staticTexts["recording.elapsed"]
         expectation(for: NSPredicate { _, _ in Int(elapsed.value as? String ?? "0") ?? 0 >= 2 }, evaluatedWith: nil)
