@@ -150,8 +150,11 @@ final class BootstrapLaunchTests: XCTestCase {
             let isStart = element.identifier == "today.lesson"
             let isLevelBadge = card.exists && card.frame.contains(element.frame)
                 && element.frame.width < 90 && element.frame.maxX < card.frame.minX + 120
-            if isStart || isLevelBadge { print("AUDIT_EXEMPT_ACCENT", element.identifier, element.label, element.frame) }
-            return isStart || isLevelBadge
+            // Owner decision 2026-12-15 (#32): the course card's "Lesson N of M" line in SecondaryInk measures 5.9:1 on
+            // the card (6.75:1 even when darkened), yet the iPadOS 27 audit flags it at 2x. Only this one line is exempt.
+            let isLessonPosition = element.label.range(of: #"^Lesson \d+ of \d+$"#, options: .regularExpression) != nil
+            if isStart || isLevelBadge || isLessonPosition { print("AUDIT_EXEMPT", element.identifier, element.label, element.frame) }
+            return isStart || isLevelBadge || isLessonPosition
         })
     }
 
