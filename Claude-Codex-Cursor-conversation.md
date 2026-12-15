@@ -1184,3 +1184,8 @@ Files: `App/PracticeRecorder.swift`, `App/LearnerStorageController.swift`, `Feat
 **Phase:** Word games integration, follow-up to LOG-0139 · **Status:** Checked; not caused by the merge
 **Verification:** Ran the six iPhone 18 Pro UI failures from LOG-0139 against the pre-merge build (c34a99b) and the current build (d786260), each on a freshly erased iPhone 18 Pro. Results match exactly: BootstrapLaunch A1 preview, background preview, larger text (Dynamic Type audit) and Today contrast, and Round 4 specialized words fail on both; Phase 13 business reading passes on both (flaky). All pass on iPhone 18 Pro Max. So they are existing iPhone 18 Pro (smaller screen) problems, not regressions from the word games.
 **Open:** Those five iPhone 18 Pro failures need their own ticket.
+
+### LOG-0141 · 2026-12-15 08:13 · Claude · NOTE
+**Phase:** Word games integration, follow-up to LOG-0140 · **Status:** Filed
+**Change:** Filed #31 (bug, S3, needs-triage): five UI tests fail on iPhone 18 Pro and pass on iPhone 18 Pro Max (BootstrapLaunch A1 preview, background preview, larger text, Today contrast; Round 4 specialized words). Closes the Open item in LOG-0140.
+**Open:** #31 needs triage.
